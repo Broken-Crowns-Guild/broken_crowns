@@ -1,0 +1,79 @@
+local _, BC = ...
+
+-- ÚJ VERZIÓNÁL ide, legfelülre kell beírni a változásokat
+local NEWS = {
+  { "0.13.0", { "Guild lista: zöld jel az online tagok elött.", "Guild Message of the Day az ablak alján." } },
+  { "0.12.1", { "Az Újdonságok ablak már belépéskor azonnal megjelenik." } },
+  { "0.12.0", { "Frissítés után felugró Újdonságok ablak (késöbb: /bc news)." } },
+  { "0.11.1", { "DKP: a partidban lévök a lista elején, egy gombbal kijelölhetök." } },
+  { "0.11.0", { "Új Aukció fül, a boss loot aukciója magától indul.",
+    "Új DKP Állás és Log nézet.", "Boss értékek raidenként és bossonként." } },
+}
+
+local function number(v)
+  local a, b, c = tostring(v or ""):match("^(%d+)%.(%d+)%.(%d+)$")
+  return a and (a * 1000000 + b * 1000 + c) or 0
+end
+
+local win
+local function show(since)
+  local lines = {}
+  for i, entry in ipairs(NEWS) do
+    if i <= 3 and number(entry[1]) > number(since) then
+      lines[#lines + 1] = "|cffffd100Verzió " .. entry[1] .. "|r"
+      for _, text in ipairs(entry[2]) do lines[#lines + 1] = "•  " .. text end
+      lines[#lines + 1] = " "
+    end
+  end
+  if #lines == 0 then return end
+  if not win then
+    win = CreateFrame("Frame", "BrokenCrownsNewsFrame", UIParent, "BackdropTemplate")
+    win:SetSize(460, 340)
+    win:SetPoint("CENTER", 0, 60)
+    win:SetFrameStrata("DIALOG")
+    BC.Skin(win)
+    BC.Border(win, 460, 340, 20)
+    local logo = win:CreateTexture(nil, "ARTWORK")
+    logo:SetSize(64, 64)
+    logo:SetPoint("TOPLEFT", 16, -14)
+    logo:SetTexture(BC.LOGO)
+    local title = win:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 92, -36)
+    title:SetText("Broken Crowns – Újdonságok")
+    win.text = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    win.text:SetPoint("TOPLEFT", 28, -90)
+    win.text:SetSize(404, 200)
+    win.text:SetJustifyH("LEFT")
+    win.text:SetJustifyV("TOP")
+    local ok = BC.Button(win, "Rendben", 140, function()
+      BC.db.seenVersion = NEWS[1][1]
+      win:Hide()
+    end)
+    ok:SetPoint("BOTTOM", 0, 18)
+  end
+  win.text:SetText(table.concat(lines, "\n"))
+  win:Show()
+end
+
+function BC.ShowNews() show("0.0.0") end
+
+local done
+local function check()
+  -- a guild adat késhet: amíg nincs meg, a guild eseményeknél újra próbáljuk
+  if done or not BC.db or not BC.IsMember() then return end
+  done = true
+  show(BC.db.seenVersion)
+end
+
+local f = CreateFrame("Frame")
+f:RegisterEvent("PLAYER_ENTERING_WORLD")
+f:RegisterEvent("PLAYER_GUILD_UPDATE")
+f:RegisterEvent("GUILD_ROSTER_UPDATE")
+f:SetScript("OnEvent", function(_, event)
+  if event == "PLAYER_ENTERING_WORLD" then
+    if C_GuildInfo and C_GuildInfo.GuildRoster then C_GuildInfo.GuildRoster() end
+    C_Timer.After(1, check)
+  elseif event == "PLAYER_GUILD_UPDATE" or event == "GUILD_ROSTER_UPDATE" then
+    check()
+  end
+end)

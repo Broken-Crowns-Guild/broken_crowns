@@ -1,0 +1,18 @@
+## Interface: 16001
+## Title: Broken Crowns - Ultimate Guild Addon
+## Notes: Guild lista, alt-main párosítás, üdvözlö üzenet
+## IconTexture: Interface\AddOns\BrokenCrowns\Media\logo
+## Version: 0.13.0
+## SavedVariables: BrokenCrownsDB
+
+Core.lua
+Theme.lua
+Config.lua
+Roster.lua
+DKP.lua
+DKPUI.lua
+Loot.lua
+Social.lua
+Extra.lua
+Instances.lua
+Changelog.lua

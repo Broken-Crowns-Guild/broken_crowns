@@ -1,0 +1,359 @@
+local _, BC = ...
+
+local function fs(p, font, point, x, y, w)
+  local t = p:CreateFontString(nil, "OVERLAY", font)
+  t:SetPoint(point, x, y)
+  if w then t:SetWidth(w); t:SetJustifyH("LEFT"); t:SetWordWrap(false) end
+  return t
+end
+BC.Text = fs
+
+-- al-fülek arany aláhúzással
+function BC.SubTabs(p, names)
+  local frames, buttons = {}, {}
+  local function pick(i)
+    for n, f in ipairs(frames) do
+      f:SetShown(n == i)
+      buttons[n].line:SetShown(n == i)
+    end
+  end
+  for i, name in ipairs(names) do
+    local b = BC.Button(p, name, 130, function() pick(i) end)
+    b:SetPoint("TOPLEFT", 15 + (i - 1) * 136, -8)
+    b.line = b:CreateTexture(nil, "OVERLAY")
+    b.line:SetPoint("BOTTOMLEFT", 2, -3)
+    b.line:SetPoint("BOTTOMRIGHT", -2, -3)
+    b.line:SetHeight(3)
+    b.line:SetColorTexture(1, 0.82, 0.35, 1)
+    buttons[i] = b
+    local f = CreateFrame("Frame", nil, p)
+    f:SetPoint("TOPLEFT", 0, -40)
+    f:SetPoint("BOTTOMRIGHT")
+    f:Hide()
+    frames[i] = f
+  end
+  pick(1)
+  return frames
+end
+
+-- loot indok: "loot:itemID:minöség:név"
+function BC.LootInfo(reason)
+  local id, q, name = reason:match("^loot:(%d+):(%d+):(.*)$")
+  if not id then return end
+  local c = ({ [2] = "1eff00", [3] = "0070dd", [4] = "a335ee", [5] = "ff8000" })[tonumber(q)] or "ffffff"
+  local getIcon = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
+  return "|cff" .. c .. "[" .. name .. "]|r", getIcon and getIcon(tonumber(id))
+end
+
+local function classes()
+  local t = {}
+  for i = 1, (GetNumGuildMembers() or 0) do
+    local name, rank, _, _, _, _, _, _, online, _, classFile = GetGuildRosterInfo(i)
+    if name then t[BC.Name(name)] = { rank = rank, online = online, class = classFile } end
+  end
+  return t
+end
+
+local function colored(name, info)
+  local c = info and info.class and RAID_CLASS_COLORS[info.class]
+  if not c or not c.colorStr then return name end
+  return "|c" .. c.colorStr .. name .. "|r"
+end
+
+local function wheel(frame, fn)
+  frame:EnableMouseWheel(true)
+  frame:SetScript("OnMouseWheel", function(_, delta) fn(-delta * 3) end)
+end
+
+local function standings(p)
+  local rows, list, selected, offset, filter = {}, {}, {}, 0, 1
+  local FILTERS = { "Teljes guild", "Akinek van DKP", "Parti / raid" }
+  local members, draw = {}, nil
+  local search = BC.Input(p, 210)
+  search:SetPoint("TOPLEFT", 15, -4)
+  local filterButton = BC.Button(p, FILTERS[1], 160, function() filter = filter % 3 + 1; offset = 0; draw() end)
+  filterButton:SetPoint("LEFT", search, "RIGHT", 8, 0)
+  local count = fs(p, "GameFontDisableSmall", "TOPRIGHT", -20, -10)
+  fs(p, "GameFontNormalSmall", "TOPLEFT", 36, -36):SetText("JÁTÉKOS")
+  fs(p, "GameFontNormalSmall", "TOPLEFT", 330, -36):SetText("RANG")
+  fs(p, "GameFontNormalSmall", "TOPRIGHT", -30, -36):SetText("DKP")
+
+  draw = function()
+    members = classes()
+    local bal, raid = BC.Balances(), {}
+    for _, n in ipairs((BC.RaidNames())) do raid[n] = true end
+    local names = {}
+    for n in pairs(members) do names[BC.MainOf(n)] = true end
+    for n in pairs(bal) do names[n] = true end
+    wipe(list)
+    local q = search:GetText():lower()
+    for n in pairs(names) do
+      local ok = filter == 1 or (filter == 2 and (bal[n] or 0) ~= 0) or (filter == 3 and raid[n])
+      if ok and n:lower():find(q, 1, true) then list[#list + 1] = { name = n, dkp = bal[n] or 0, group = raid[n] } end
+    end
+    table.sort(list, function(a, b)
+      -- a csoportban lévök mindig elöl
+      if (raid[a.name] or false) ~= (raid[b.name] or false) then return raid[a.name] == true end
+      if a.dkp ~= b.dkp then return a.dkp > b.dkp end
+      return a.name < b.name
+    end)
+    offset = math.max(0, math.min(offset, #list - #rows))
+    for i, row in ipairs(rows) do
+      local d = list[i + offset]
+      row.data = d
+      row:SetShown(d ~= nil)
+      if d then
+        local m = members[d.name]
+        row.dot:SetColorTexture(0.3, 0.85, 0.45, (m and m.online) and 1 or 0.12)
+        row.name:SetText(colored(d.name, m) .. (d.group and "  |cff66ccff[parti]|r" or "") .. (BC.db.bench[d.name] and "  (kispad)" or ""))
+        row.rank:SetText(m and m.rank or "")
+        row.dkp:SetText(d.dkp)
+        row.sel:SetShown(selected[d.name] == true)
+      end
+    end
+    filterButton:SetText(FILTERS[filter])
+    count:SetText(#list .. " játékos")
+  end
+
+  for i = 1, 12 do
+    local row = BC.Row(p, 630, -30 - i * 22, i)
+    row:SetHeight(22)
+    row.dot = row:CreateTexture(nil, "ARTWORK")
+    row.dot:SetSize(8, 8)
+    row.dot:SetPoint("LEFT", 6, 0)
+    row.name = fs(row, "GameFontHighlight", "LEFT", 22, 0, 280)
+    row.rank = fs(row, "GameFontDisable", "LEFT", 315, 0, 180)
+    row.dkp = fs(row, "GameFontHighlightLarge", "RIGHT", -12, 0)
+    row:SetScript("OnClick", function(self)
+      local n = self.data.name
+      selected[n] = not selected[n] or nil
+      draw()
+    end)
+    rows[i] = row
+  end
+
+  local amount = BC.Input(p, 70)
+  amount:SetPoint("BOTTOMLEFT", 90, 42)
+  local reason = BC.Input(p, 350)
+  reason:SetPoint("BOTTOMLEFT", 225, 42)
+  reason:SetMaxLetters(30)
+  fs(p, "GameFontNormalSmall", "BOTTOMLEFT", 15, 48):SetText("DKP (+/-)")
+  fs(p, "GameFontNormalSmall", "BOTTOMLEFT", 175, 48):SetText("Indok")
+
+  local function values()
+    local n = tonumber(amount:GetText())
+    if not n or n ~= math.floor(n) or n == 0 then BC.Print("Adj meg egy egész számot.") return end
+    local r = reason:GetText()
+    return n, r ~= "" and r or "kézi"
+  end
+  local function button(text, x, y, fn)
+    local b = BC.Button(p, text, 154, fn)
+    b:SetPoint("BOTTOMLEFT", x, y)
+  end
+  for i, q in ipairs({ { "boss", "Boss kill" }, { "raid", "Teljes raid" }, { "start", "Pontos kezdés" } }) do
+    button(q[2], 15 + (i - 1) * 161, 76, function() BC.AwardRaid(BC.db.cfg[q[1]], q[2]) end)
+  end
+  button("Parti kijelölése", 498, 76, function()
+    local group = BC.RaidNames()
+    if #group == 0 then BC.Print("Nem vagy csoportban.") return end
+    -- ha már mind ki van jelölve, a gomb törli a kijelölést
+    local all = true
+    for _, n in ipairs(group) do all = all and selected[n] == true end
+    for _, n in ipairs(group) do selected[n] = not all or nil end
+    offset = 0
+    draw()
+  end)
+  button("Kijelölteknek", 15, 8, function()
+    local n, r = values()
+    local names = {}
+    for name in pairs(selected) do names[#names + 1] = name end
+    if n and #names > 0 then BC.AwardList(names, n, r); wipe(selected); draw() end
+  end)
+  button("Egész raidnek", 176, 8, function()
+    local n, r = values()
+    if n then BC.AwardRaid(n, r) end
+  end)
+
+  search:SetScript("OnTextChanged", function() offset = 0; draw() end)
+  wheel(p, function(d) offset = offset + d; draw() end)
+  p:SetScript("OnShow", draw)
+  p:RegisterEvent("GROUP_ROSTER_UPDATE")
+  p:SetScript("OnEvent", function() if p:IsVisible() then draw() end end)
+  return draw
+end
+
+local function history(p)
+  local rows, list, offset = {}, {}, 0
+  local draw
+  local search = BC.Input(p, 260)
+  search:SetPoint("TOPLEFT", 15, -4)
+  local count = fs(p, "GameFontDisableSmall", "TOPRIGHT", -20, -10)
+
+  draw = function()
+    local members = classes()
+    local entries, groups = {}, {}
+    for _, e in pairs(BC.db.ledger) do entries[#entries + 1] = e end
+    table.sort(entries, function(a, b)
+      if a.time ~= b.time then return a.time > b.time end
+      return a.id > b.id
+    end)
+    wipe(list)
+    local q = search:GetText():lower()
+    for _, e in ipairs(entries) do
+      local author = BC.Author(e)
+      if (e.player .. " " .. e.reason .. " " .. author):lower():find(q, 1, true) then
+        -- az egyszerre kiosztott azonos tételek egy sorba kerülnek
+        local key = e.time .. author .. e.amount .. e.reason
+        local g = groups[key]
+        if g then g.n = g.n + 1
+        else
+          g = { e = e, n = 1, author = author }
+          groups[key] = g
+          list[#list + 1] = g
+        end
+      end
+    end
+    offset = math.max(0, math.min(offset, #list - #rows))
+    for i, row in ipairs(rows) do
+      local g = list[i + offset]
+      row.data = g
+      row:SetShown(g ~= nil)
+      if g then
+        local e = g.e
+        local link, icon = BC.LootInfo(e.reason)
+        local who = colored(e.player, members[e.player])
+        local what = e.reason:find("^undo ") and "visszavonás" or e.reason
+        if link then
+          what = link .. "  »  " .. who
+        elseif e.amount ~= 0 and g.n == 1 then
+          what = what .. "  »  " .. who
+        end
+        row.icon:SetTexture(icon or (e.amount > 0 and "Interface\\Icons\\INV_Misc_Coin_01" or "Interface\\Icons\\INV_Misc_Note_01"))
+        row.top:SetText(what)
+        row.sub:SetText((g.n > 1 and (g.n .. " játékos  ·  ") or "") .. date("%Y.%m.%d %H:%M", e.time) .. "  ·  " .. g.author)
+        local color = e.amount > 0 and "|cff5fd98a+" or "|cffee6a6a"
+        row.value:SetText(e.amount == 0 and "" or (color .. e.amount .. (g.n > 1 and " fejenként" or "") .. "|r"))
+      end
+    end
+    count:SetText(#list .. " bejegyzés")
+  end
+
+  for i = 1, 9 do
+    local row = BC.Row(p, 630, 6 - i * 42, i)
+    row:SetHeight(41)
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetSize(32, 32)
+    row.icon:SetPoint("LEFT", 5, 0)
+    row.top = fs(row, "GameFontHighlight", "TOPLEFT", 46, -6, 460)
+    row.sub = fs(row, "GameFontDisableSmall", "BOTTOMLEFT", 46, 6, 460)
+    row.value = fs(row, "GameFontNormalLarge", "RIGHT", -12, 0)
+    -- visszavonás csak egyedi tételnél
+    row:SetScript("OnClick", function(self)
+      local g = self.data
+      if g.n == 1 and g.e.amount ~= 0 and BC.IsManager() then
+        StaticPopup_Show("BC_UNDO", g.e.player .. " " .. g.e.amount, nil, g.e.id)
+      elseif g.n > 1 then
+        BC.Print("Csoportos tétel: keress rá a játékos nevére, és vond vissza egyenként.")
+      end
+    end)
+    rows[i] = row
+  end
+
+  search:SetScript("OnTextChanged", function() offset = 0; draw() end)
+  wheel(p, function(d) offset = offset + d; draw() end)
+  p:SetScript("OnShow", draw)
+  return draw
+end
+
+function BC.BuildDKP(p)
+  local frames = BC.SubTabs(p, { "Állás", "Log" })
+  local a, b = standings(frames[1]), history(frames[2])
+  p:SetScript("OnShow", function() BC.UpdateRanks(); a(); b(); BC.RequestSync() end)
+  BC.RefreshDKP = function()
+    if frames[1]:IsVisible() then a() end
+    if frames[2]:IsVisible() then b() end
+  end
+end
+
+-- Aukció fül
+function BC.BuildAuction(p)
+  local rows, offset = {}, 0
+  local card = CreateFrame("Frame", nil, p, "BackdropTemplate")
+  card:SetPoint("TOPLEFT", 15, -10)
+  card:SetSize(638, 126)
+  BC.Skin(card)
+  fs(card, "GameFontNormalLarge", "TOPLEFT", 14, -12):SetText("Tárgy aukciója")
+  fs(card, "GameFontDisableSmall", "TOPLEFT", 14, -34):SetText("Shift+katt egy tárgyra a mezöbe, vagy Alt+katt bármelyik tárgyra (táska, loot, chat)")
+  local box = BC.Input(card, 440)
+  box:SetPoint("TOPLEFT", 14, -52)
+  box:SetHeight(28)
+  local start = BC.Button(card, "Aukció indítása", 160, function()
+    if box:GetText() ~= "" then BC.StartAuction(box:GetText()); box:SetText("") end
+  end)
+  start:SetPoint("LEFT", box, "RIGHT", 10, 0)
+  start:SetHeight(28)
+  local inputs = {}
+  for i, def in ipairs({ { "minbid", "Minimum licit" }, { "sec", "Idö (mp)" } }) do
+    local x = 14 + (i - 1) * 190
+    fs(card, "GameFontNormalSmall", "TOPLEFT", x, -96):SetText(def[2])
+    local e = BC.Input(card, 60)
+    e:SetPoint("TOPLEFT", x + 100, -90)
+    e:SetNumeric(true)
+    e:SetScript("OnTextChanged", function(self)
+      local v = tonumber(self:GetText())
+      if v and v > 0 then BC.db.cfg[def[1]] = v end
+    end)
+    inputs[def[1]] = e
+  end
+  local stop = BC.Button(card, "Leállítás", 100, function() BC.StopAuction() end)
+  stop:SetPoint("TOPRIGHT", -14, -90)
+
+  local function fill(link) if box:IsVisible() then box:SetText(link) end end
+  if hooksecurefunc then
+    if ChatFrameUtil and ChatFrameUtil.InsertLink then
+      hooksecurefunc(ChatFrameUtil, "InsertLink", function(link) if box:HasFocus() then fill(link) end end)
+    elseif ChatEdit_InsertLink then
+      hooksecurefunc("ChatEdit_InsertLink", function(link) if box:HasFocus() then fill(link) end end)
+    end
+    if HandleModifiedItemClick then
+      hooksecurefunc("HandleModifiedItemClick", function(link) if link and IsAltKeyDown() then fill(link) end end)
+    end
+  end
+
+  fs(p, "GameFontNormal", "TOPLEFT", 18, -148):SetText("LEGUTÓBB KIOSZTVA")
+  local function draw()
+    local members, list = classes(), {}
+    for _, e in pairs(BC.db.ledger) do
+      if e.amount < 0 and e.reason:find("^loot") then list[#list + 1] = e end
+    end
+    table.sort(list, function(a, b) return a.time > b.time end)
+    offset = math.max(0, math.min(offset, #list - #rows))
+    for i, row in ipairs(rows) do
+      local e = list[i + offset]
+      row:SetShown(e ~= nil)
+      if e then
+        local link, icon = BC.LootInfo(e.reason)
+        row.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_Note_01")
+        row.item:SetText(link or e.reason:gsub("^loot: ?", ""))
+        row.who:SetText(colored(e.player, members[e.player]) .. "  " .. date("%m.%d.", e.time))
+        row.value:SetText(-e.amount .. " DKP")
+      end
+    end
+  end
+  for i = 1, 10 do
+    local row = BC.Row(p, 630, -140 - i * 29, i)
+    row:SetHeight(28)
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetSize(24, 24)
+    row.icon:SetPoint("LEFT", 4, 0)
+    row.item = fs(row, "GameFontHighlight", "LEFT", 36, 0, 280)
+    row.who = fs(row, "GameFontHighlight", "LEFT", 330, 0, 200)
+    row.value = fs(row, "GameFontNormal", "RIGHT", -12, 0)
+    rows[i] = row
+  end
+  wheel(p, function(d) offset = offset + d; draw() end)
+  p:SetScript("OnShow", function()
+    for k, e in pairs(inputs) do e:SetText(tostring(BC.db.cfg[k] or (k == "sec" and 30 or 1))) end
+    draw()
+  end)
+end

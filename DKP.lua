@@ -230,8 +230,16 @@ local function flush()
   end
 end
 
-function BC.RequestSync()
-  if GetTime() - lastRequest < 30 then return end
+-- fix azonosítójú tétel (heti decay)
+function BC.AddRaw(id, player, amount, reason)
+  local e = { id = id, time = GetServerTime(), player = player, amount = amount, reason = reason }
+  BC.db.ledger[id] = e
+  push(encode(e))
+  refresh()
+end
+
+function BC.RequestSync(force)
+  if GetTime() - lastRequest < (force and 5 or 30) then return end
   lastRequest = GetTime()
   push("H")
 end
@@ -286,7 +294,7 @@ f:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
     local boss, success = a2, a5
     if secret(boss) or secret(success) or success ~= 1 then return end
     BC.lastKill, BC.lastBoss = GetTime(), boss
-    if IsInGroup() and UnitIsGroupLeader("player") and BC.IsManager() and BC.DKPEnabled(boss) then
+    if IsInRaid() and UnitIsGroupLeader("player") and BC.IsManager() and BC.DKPEnabled(boss) then
       C_Timer.After(3, function() BC.ShowBoss(boss) end)
     end
   end

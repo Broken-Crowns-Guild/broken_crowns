@@ -2,6 +2,7 @@ local _, BC = ...
 
 -- ÚJ VERZIÓNÁL ide, legfelülre kell beírni a változásokat
 local NEWS = {
+  { "0.17.0", { "Új licit ablak visszaszámlálóval, main/off spec, tooltip.", "Licit csak raidben, idö kitolás, heti decay.", "Guild bank nézet, DKP frissítés gomb." } },
   { "0.16.0", { "Megújult BiS fül: kész Pre-BiS és BiS listák a Wowheadröl.", "Látszik, melyik tárgyad van már meg, és honnan esik a többi." } },
   { "0.15.0", { "Új BiS fül: Pre-BiS és BiS lista kasztonként és spec szerint." } },
   { "0.14.0", { "Új Üzenöfal fül: mindenki látja, DKP joggal lehet írni rá." } },

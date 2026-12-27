@@ -56,6 +56,11 @@ function BC.Button(parent, text, width, fn)
   hl:SetAllPoints()
   hl:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.2)
   b:SetScript("OnClick", fn)
+  -- a bezáró X piros
+  if text == "X" then
+    face:SetColorTexture(0.72, 0.07, 0.05, 1)
+    b:GetFontString():SetTextColor(1, 1, 1)
+  end
   return b
 end
 
@@ -230,12 +235,13 @@ local function build()
     { 11, "BiS", "INV_Sword_39", BC.BuildBiS },
     { 8, "Warn", "INV_Misc_Note_01", BC.BuildWarns },
     { 3, "Rangok", "INV_Crown_01", BC.BuildRanks },
+    { 12, "Bank", "INV_Misc_Bag_07", BC.BuildBank },
     { 4, "Beállítások", "Trade_Engineering", BC.BuildSettings },
   }
   for pos, def in ipairs(menu) do
     local i = def[1]
     -- a Beállítások legalul, kis térközzel
-    tabs[i] = navButton(i, def[2], def[3], -144 - (pos - 1) * 43 - (pos == #menu and 12 or 0))
+    tabs[i] = navButton(i, def[2], def[3], -140 - (pos - 1) * 40 - (pos == #menu and 8 or 0))
     local p = CreateFrame("Frame", nil, main)
     p:SetPoint("TOPLEFT", 196, -148)
     p:SetPoint("BOTTOMRIGHT", -16, 112)

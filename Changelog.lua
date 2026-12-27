@@ -2,6 +2,7 @@ local _, BC = ...
 
 -- ÚJ VERZIÓNÁL ide, legfelülre kell beírni a változásokat
 local NEWS = {
+  { "0.20.0", { "Kisebb gombok és DKP jelvény, új díszítések." } },
   { "0.19.0", { "A Guild Bank fül a játékbeli bankra hasonlít: rács és lapfülek." } },
   { "0.18.0", { "Szélesebb ablak, kisebb és szebb gombok.", "Tárgy tooltip a DKP logban.", "Gear: GearScore és item level." } },
   { "0.17.0", { "Új licit ablak visszaszámlálóval, main/off spec, tooltip.", "Licit csak raidben, idö kitolás, heti decay.", "Guild bank nézet, DKP frissítés gomb." } },

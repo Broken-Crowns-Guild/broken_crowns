@@ -43,7 +43,7 @@ end
 
 function BC.Button(parent, text, width, fn)
   local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
-  b:SetSize(width > 50 and math.floor(width * 0.86) or width, 21)
+  b:SetSize(width > 50 and math.floor(width * 0.78) or width, 19)
   local face = b:CreateTexture(nil, "BACKGROUND")
   face:SetAllPoints()
   face:SetTexture("Interface\\AddOns\\BrokenCrowns\\Media\\button")
@@ -58,8 +58,9 @@ function BC.Button(parent, text, width, fn)
   b:SetScript("OnClick", fn)
   -- a bezáró X piros
   if text == "X" then
-    face:SetColorTexture(0.72, 0.07, 0.05, 1)
-    b:GetFontString():SetTextColor(1, 1, 1)
+    face:SetTexture("Interface\\AddOns\\BrokenCrowns\\Media\\close")
+    b:SetSize(24, 24)
+    b:SetText("")
   end
   return b
 end
@@ -123,18 +124,18 @@ end
 
 local function navButton(i, name, icon, y)
   local b = CreateFrame("Button", nil, main)
-  b:SetSize(146, 33)
-  b:SetPoint("TOPLEFT", 25, y)
+  b:SetSize(134, 28)
+  b:SetPoint("TOPLEFT", 31, y)
   b.face = b:CreateTexture(nil, "BACKGROUND")
   b.face:SetAllPoints()
   b.face:SetTexture(MEDIA .. "nav")
   local pic = b:CreateTexture(nil, "ARTWORK")
-  pic:SetSize(21, 21)
-  pic:SetPoint("LEFT", 9, 0)
+  pic:SetSize(18, 18)
+  pic:SetPoint("LEFT", 8, 0)
   pic:SetTexture("Interface\\Icons\\" .. icon)
   pic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-  b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  b.label:SetPoint("LEFT", 38, 0)
+  b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  b.label:SetPoint("LEFT", 33, 0)
   b.label:SetText(name)
   local hl = b:CreateTexture(nil, "HIGHLIGHT")
   hl:SetAllPoints()
@@ -199,14 +200,18 @@ local function build()
   local mode = main:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   mode:SetPoint("TOPLEFT", 200, -106)
 
-  local box = CreateFrame("Frame", nil, main, "BackdropTemplate")
-  box:SetSize(220, 64)
-  box:SetPoint("TOPRIGHT", -58, -52)
-  skin(box, DEEP, 0.85, 2)
+  local box = CreateFrame("Frame", nil, main)
+  box:SetSize(156, 39)
+  box:SetPoint("TOPRIGHT", -52, -84)
+  local badge = box:CreateTexture(nil, "BACKGROUND")
+  badge:SetAllPoints()
+  badge:SetTexture(MEDIA .. "badge")
   local dkp = box:CreateFontString(nil, "OVERLAY")
-  dkp:SetFont("Fonts\\FRIZQT__.TTF", 28, "OUTLINE")
+  dkp:SetFont("Fonts\\FRIZQT__.TTF", 16, "OUTLINE")
   dkp:SetPoint("CENTER")
   dkp:SetTextColor(0.98, 0.86, 0.52)
+  -- díszvonal a cím alatt
+  art(main, "divider", 380, 16, 196, -66, "ARTWORK")
 
   function BC.RefreshHeader()
     local name = BC.UnitFullName("player")
@@ -241,7 +246,7 @@ local function build()
   for pos, def in ipairs(menu) do
     local i = def[1]
     -- a Beállítások legalul, kis térközzel
-    tabs[i] = navButton(i, def[2], def[3], -140 - (pos - 1) * 40 - (pos == #menu and 8 or 0))
+    tabs[i] = navButton(i, def[2], def[3], -152 - (pos - 1) * 35 - (pos == #menu and 6 or 0))
     local p = CreateFrame("Frame", nil, main)
     p:SetPoint("TOPLEFT", 196, -148)
     p:SetPoint("BOTTOMRIGHT", -16, 112)
@@ -252,6 +257,14 @@ local function build()
     inset:SetPoint("BOTTOMRIGHT", -2, 0)
     inset:SetFrameLevel(p:GetFrameLevel())
     skin(inset, DEEP, 0.45, 1)
+    for _, c in ipairs({ { "TOPLEFT", 0, 1, 0, 1 }, { "TOPRIGHT", 1, 0, 0, 1 },
+      { "BOTTOMLEFT", 0, 1, 1, 0 }, { "BOTTOMRIGHT", 1, 0, 1, 0 } }) do
+      local f = inset:CreateTexture(nil, "OVERLAY")
+      f:SetSize(34, 34)
+      f:SetPoint(c[1])
+      f:SetTexture(MEDIA .. "flourish")
+      f:SetTexCoord(c[2], c[3], c[4], c[5])
+    end
     def[4](p)
   end
 
@@ -262,8 +275,14 @@ local function build()
   local back = motd:CreateTexture(nil, "BORDER")
   back:SetPoint("TOPLEFT", 2, -2)
   back:SetPoint("BOTTOMRIGHT", -2, 2)
-  back:SetTexture(MEDIA .. "header")
-  BC.Border(motd, 992, 82, 10)
+  back:SetTexture(MEDIA .. "motd")
+  BC.Border(motd, 992, 82, 8)
+  for _, x in ipairs({ -285, 285 }) do
+    local line = motd:CreateTexture(nil, "ARTWORK")
+    line:SetSize(240, 14)
+    line:SetPoint("TOP", x, -12)
+    line:SetTexture(MEDIA .. "divider")
+  end
   local head = motd:CreateFontString(nil, "OVERLAY")
   head:SetFont("Fonts\\MORPHEUS.TTF", 20, "OUTLINE")
   head:SetPoint("TOP", 0, -9)

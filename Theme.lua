@@ -221,6 +221,7 @@ local function build()
   -- a sorszám a fül azonosítója, a lista sorrendje a menü sorrendje
   local menu = {
     { 1, "Guild", "INV_Shirt_GuildTabard_01", BC.BuildRoster },
+    { 10, "Üzenöfal", "INV_Letter_15", BC.BuildBoard },
     { 2, "DKP", "INV_Misc_Coin_01", BC.BuildDKP },
     { 9, "Aukció", "INV_Misc_Bag_10", BC.BuildAuction },
     { 5, "Raid", "Ability_Warrior_BattleShout", BC.BuildRaid },

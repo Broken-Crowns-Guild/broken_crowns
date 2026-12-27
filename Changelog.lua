@@ -2,6 +2,7 @@ local _, BC = ...
 
 -- ÚJ VERZIÓNÁL ide, legfelülre kell beírni a változásokat
 local NEWS = {
+  { "0.14.0", { "Új Üzenöfal fül: mindenki látja, DKP joggal lehet írni rá." } },
   { "0.13.0", { "Guild lista: zöld jel az online tagok elött.", "Guild Message of the Day az ablak alján." } },
   { "0.12.1", { "Az Újdonságok ablak már belépéskor azonnal megjelenik." } },
   { "0.12.0", { "Frissítés után felugró Újdonságok ablak (késöbb: /bc news)." } },

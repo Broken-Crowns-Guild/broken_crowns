@@ -118,7 +118,7 @@ end
 
 local function navButton(i, name, icon, y)
   local b = CreateFrame("Button", nil, main)
-  b:SetSize(152, 42)
+  b:SetSize(152, 39)
   b:SetPoint("TOPLEFT", 22, y)
   b.face = b:CreateTexture(nil, "BACKGROUND")
   b.face:SetAllPoints()
@@ -227,6 +227,7 @@ local function build()
     { 5, "Raid", "Ability_Warrior_BattleShout", BC.BuildRaid },
     { 6, "Proffok", "Trade_BlackSmithing", BC.BuildProfs },
     { 7, "Gear", "INV_Chest_Plate01", BC.BuildGear },
+    { 11, "BiS", "INV_Sword_39", BC.BuildBiS },
     { 8, "Warn", "INV_Misc_Note_01", BC.BuildWarns },
     { 3, "Rangok", "INV_Crown_01", BC.BuildRanks },
     { 4, "Beállítások", "Trade_Engineering", BC.BuildSettings },
@@ -234,7 +235,7 @@ local function build()
   for pos, def in ipairs(menu) do
     local i = def[1]
     -- a Beállítások legalul, kis térközzel
-    tabs[i] = navButton(i, def[2], def[3], -146 - (pos - 1) * 47 - (pos == #menu and 16 or 0))
+    tabs[i] = navButton(i, def[2], def[3], -144 - (pos - 1) * 43 - (pos == #menu and 12 or 0))
     local p = CreateFrame("Frame", nil, main)
     p:SetPoint("TOPLEFT", 196, -148)
     p:SetPoint("BOTTOMRIGHT", -16, 112)

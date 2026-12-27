@@ -2,6 +2,7 @@ local _, BC = ...
 
 -- ÚJ VERZIÓNÁL ide, legfelülre kell beírni a változásokat
 local NEWS = {
+  { "0.15.0", { "Új BiS fül: Pre-BiS és BiS lista kasztonként és spec szerint." } },
   { "0.14.0", { "Új Üzenöfal fül: mindenki látja, DKP joggal lehet írni rá." } },
   { "0.13.0", { "Guild lista: zöld jel az online tagok elött.", "Guild Message of the Day az ablak alján." } },
   { "0.12.1", { "Az Újdonságok ablak már belépéskor azonnal megjelenik." } },

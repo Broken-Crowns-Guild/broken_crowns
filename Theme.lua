@@ -43,12 +43,12 @@ end
 
 function BC.Button(parent, text, width, fn)
   local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
-  b:SetSize(width, 24)
+  b:SetSize(width > 50 and math.floor(width * 0.86) or width, 21)
   local face = b:CreateTexture(nil, "BACKGROUND")
   face:SetAllPoints()
   face:SetTexture("Interface\\AddOns\\BrokenCrowns\\Media\\button")
   b.face = face
-  local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   fs:SetPoint("CENTER")
   b:SetFontString(fs)
   b:SetText(text)
@@ -78,7 +78,7 @@ end
 
 function BC.Row(parent, width, y, index)
   local row = CreateFrame("Button", nil, parent)
-  row:SetSize(width == 630 and 638 or width, 19)
+  row:SetSize(width == 630 and 798 or width, 19)
   row:SetPoint("TOPLEFT", 15, y)
   if index % 2 == 0 then
     local stripe = row:CreateTexture(nil, "BACKGROUND")
@@ -98,7 +98,7 @@ end
 local main, current
 local panels, tabs = {}, {}
 local MEDIA = "Interface\\AddOns\\BrokenCrowns\\Media\\"
-local W, H = 880, 730
+local W, H = 1040, 730
 
 local function select(i)
   current = i
@@ -123,18 +123,18 @@ end
 
 local function navButton(i, name, icon, y)
   local b = CreateFrame("Button", nil, main)
-  b:SetSize(152, 39)
-  b:SetPoint("TOPLEFT", 22, y)
+  b:SetSize(146, 33)
+  b:SetPoint("TOPLEFT", 25, y)
   b.face = b:CreateTexture(nil, "BACKGROUND")
   b.face:SetAllPoints()
   b.face:SetTexture(MEDIA .. "nav")
   local pic = b:CreateTexture(nil, "ARTWORK")
-  pic:SetSize(26, 26)
+  pic:SetSize(21, 21)
   pic:SetPoint("LEFT", 9, 0)
   pic:SetTexture("Interface\\Icons\\" .. icon)
   pic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-  b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  b.label:SetPoint("LEFT", 42, 0)
+  b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  b.label:SetPoint("LEFT", 38, 0)
   b.label:SetText(name)
   local hl = b:CreateTexture(nil, "HIGHLIGHT")
   hl:SetAllPoints()
@@ -256,14 +256,14 @@ local function build()
   end
 
   local motd = CreateFrame("Frame", nil, main, "BackdropTemplate")
-  motd:SetSize(832, 82)
+  motd:SetSize(992, 82)
   motd:SetPoint("BOTTOM", 0, 20)
   skin(motd, DEEP, 1, 2)
   local back = motd:CreateTexture(nil, "BORDER")
   back:SetPoint("TOPLEFT", 2, -2)
   back:SetPoint("BOTTOMRIGHT", -2, 2)
   back:SetTexture(MEDIA .. "header")
-  BC.Border(motd, 832, 82, 10)
+  BC.Border(motd, 992, 82, 10)
   local head = motd:CreateFontString(nil, "OVERLAY")
   head:SetFont("Fonts\\MORPHEUS.TTF", 20, "OUTLINE")
   head:SetPoint("TOP", 0, -9)
@@ -271,7 +271,7 @@ local function build()
   head:SetText("Guild Message of the Day")
   local message = motd:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   message:SetPoint("TOP", 0, -34)
-  message:SetSize(790, 42)
+  message:SetSize(950, 42)
   message:SetJustifyV("MIDDLE")
   local function update()
     local get = (C_GuildInfo and C_GuildInfo.GetMOTD) or GetGuildRosterMOTD

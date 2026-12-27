@@ -120,7 +120,7 @@ function BC.BuildBank(p)
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(22, 22)
     row.icon:SetPoint("LEFT", 4, 0)
-    row.name = BC.Text(row, "GameFontHighlight", "LEFT", 34, 0, 440)
+    row.name = BC.Text(row, "GameFontHighlight", "LEFT", 34, 0, 600)
     row.count = BC.Text(row, "GameFontNormal", "RIGHT", -10, 0)
     row:SetScript("OnEnter", function(self)
       if not self.d then return end

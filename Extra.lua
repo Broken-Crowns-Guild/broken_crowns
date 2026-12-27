@@ -120,9 +120,37 @@ local function findUnit(name)
   end
 end
 
+-- saját GearScore képlet: item level x slot súly x minöség
+local WEIGHT = { [1]=1, [5]=1, [7]=1, [3]=0.75, [10]=0.75, [6]=0.75, [8]=0.75, [2]=0.56, [15]=0.56, [9]=0.56,
+  [11]=0.56, [12]=0.56, [13]=0.56, [14]=0.56, [16]=1, [17]=1, [18]=0.32 }
+local QUALITY = { [2]=0.85, [3]=1, [4]=1.15, [5]=1.3 }
+
+local function stats(item)
+  local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+  if not get then return end
+  local name, _, quality, level = get(item:match("|H(item:[^|]+)|h") or item)
+  local detailed = (C_Item and C_Item.GetDetailedItemLevelInfo) or GetDetailedItemLevelInfo
+  level = (detailed and detailed(item)) or level
+  if not name and not level then return end
+  return level, quality
+end
+
+local function score(items)
+  local total, count, gs = 0, 0, 0
+  for slot, item in pairs(items) do
+    local level, quality = stats(item)
+    if level and WEIGHT[slot] then
+      total, count = total + level, count + 1
+      gs = gs + level * WEIGHT[slot] * (QUALITY[quality] or 0.7)
+    end
+  end
+  return total, count > 0 and total / count or 0, math.floor(gs + 0.5)
+end
+
 -- Gear fül: balra a tagok, középen a felszerelés, jobbra a 3D modell
 function BC.BuildGear(p)
   local rows, slots, list, offset, selected = {}, {}, {}, 0, nil
+  local summary = text(p, "GameFontNormal", "TOPLEFT", 210, -12)
   local model = CreateFrame("PlayerModel", nil, p)
   model:SetSize(190, 390)
   model:SetPoint("TOPRIGHT", -14, -10)
@@ -144,10 +172,17 @@ function BC.BuildGear(p)
       local name = list[i + offset]
       row.name = name
       row:SetShown(name ~= nil)
-      if name then row.text:SetText(name); row.sel:SetShown(name == selected) end
+      if name then
+        local data = name == own and { items = ownItems() } or db().gear[name]
+        local _, _, gs = score(data and data.items or {})
+        row.text:SetText(name .. (gs > 0 and ("  |cffffd100" .. gs .. "|r") or ""))
+        row.sel:SetShown(name == selected)
+      end
     end
     -- a saját felszerelést közvetlenül a játékból olvassuk
     local g = selected == own and { items = ownItems() } or (selected and db().gear[selected])
+    local total, average, gs = score(g and g.items or {})
+    summary:SetText(string.format("GearScore: %d   ·   Item level összesen: %d   ·   átlag: %.1f", gs, total, average))
     local unit = selected and findUnit(selected)
     model:SetShown(unit ~= nil)
     none:SetShown(unit == nil)
@@ -156,6 +191,8 @@ function BC.BuildGear(p)
       local item = g and g.items[s[1]]
       local link = item and (item:find("|H") and item or itemLink(item))
       slots[i].item = item
+      local level = item and stats(item)
+      slots[i].level:SetText(level and tostring(level) or "")
       local id = item and tonumber(item:match("item:(%d+)"))
       local getIcon = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
       slots[i].icon:SetTexture(id and getIcon and getIcon(id) or "Interface\\PaperDoll\\UI-Backpack-EmptySlot")
@@ -169,13 +206,14 @@ function BC.BuildGear(p)
     rows[i] = row
   end
   for i = 1, #SLOTS do
-    local row = BC.Row(p, 240, 13 - i * 24, i)
+    local row = BC.Row(p, 390, -13 - i * 23, i)
     row:ClearAllPoints()
-    row:SetPoint("TOPLEFT", 205, 13 - i * 24)
+    row:SetPoint("TOPLEFT", 205, -13 - i * 23)
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(18, 18)
     row.icon:SetPoint("LEFT", 2, 0)
-    row.text = text(row, "GameFontHighlightSmall", "LEFT", 24, 0, 214)
+    row.text = text(row, "GameFontHighlightSmall", "LEFT", 24, 0, 320)
+    row.level = text(row, "GameFontNormalSmall", "RIGHT", -8, 0)
     row:SetScript("OnEnter", function(self)
       if not self.item then return end
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -217,7 +255,7 @@ function BC.BuildWarns(p)
   end
   for i = 1, 16 do
     local row = BC.Row(p, 630, 9 - i * 22, i)
-    row.text = text(row, "GameFontHighlight", "LEFT", 8, 0, 615)
+    row.text = text(row, "GameFontHighlight", "LEFT", 8, 0, 780)
     row:SetScript("OnClick", function(self)
       if BC.IsWarner() then StaticPopup_Show("BC_UNWARN", db().warns[self.id].target, nil, self.id) end
     end)

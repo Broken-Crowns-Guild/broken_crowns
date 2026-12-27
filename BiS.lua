@@ -242,8 +242,8 @@ function BC.BuildBiS(p)
   for i = 1, #SLOTS do
     local col, line = i > 9 and 1 or 0, (i - 1) % 9
     local row = CreateFrame("Button", nil, p)
-    row:SetSize(316, 34)
-    row:SetPoint("TOPLEFT", 15 + col * 322, -86 - line * 36)
+    row:SetSize(396, 34)
+    row:SetPoint("TOPLEFT", 15 + col * 402, -86 - line * 36)
     local back = row:CreateTexture(nil, "BACKGROUND")
     back:SetAllPoints()
     back:SetColorTexture(0.35, 0.50, 0.90, line % 2 == 0 and 0.13 or 0.07)

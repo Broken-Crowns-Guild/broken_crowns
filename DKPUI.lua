@@ -36,6 +36,30 @@ function BC.SubTabs(p, names)
   return frames
 end
 
+-- tárgy azonosító a tételböl; régi bejegyzésnél a név alapján keressük meg
+function BC.LootID(reason)
+  local id = reason:match("^loot:(%d+):")
+  if id then return tonumber(id) end
+  local name = reason:match("^loot: ?(.+)$")
+  if not name then return end
+  for itemID, info in pairs(BC.BIS_ITEMS or {}) do
+    if info:match("^([^|]*)") == name then return itemID end
+  end
+  local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+  local link = get and select(2, get(name))
+  return link and tonumber(link:match("item:(%d+)"))
+end
+
+function BC.ItemTooltip(row)
+  row:SetScript("OnEnter", function(self)
+    if not self.itemID then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetHyperlink("item:" .. self.itemID)
+    GameTooltip:Show()
+  end)
+  row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
 -- loot indok: "loot:itemID:minöség:név"
 function BC.LootInfo(reason)
   local id, q, name = reason:match("^loot:(%d+):(%d+):(.*)$")
@@ -75,7 +99,7 @@ local function standings(p)
   filterButton:SetPoint("LEFT", search, "RIGHT", 8, 0)
   local count = fs(p, "GameFontDisableSmall", "TOPRIGHT", -20, -10)
   fs(p, "GameFontNormalSmall", "TOPLEFT", 36, -36):SetText("JÁTÉKOS")
-  fs(p, "GameFontNormalSmall", "TOPLEFT", 330, -36):SetText("RANG")
+  fs(p, "GameFontNormalSmall", "TOPLEFT", 450, -36):SetText("RANG")
   fs(p, "GameFontNormalSmall", "TOPRIGHT", -30, -36):SetText("DKP")
 
   draw = function()
@@ -121,8 +145,8 @@ local function standings(p)
     row.dot = row:CreateTexture(nil, "ARTWORK")
     row.dot:SetSize(8, 8)
     row.dot:SetPoint("LEFT", 6, 0)
-    row.name = fs(row, "GameFontHighlight", "LEFT", 22, 0, 280)
-    row.rank = fs(row, "GameFontDisable", "LEFT", 315, 0, 180)
+    row.name = fs(row, "GameFontHighlight", "LEFT", 22, 0, 390)
+    row.rank = fs(row, "GameFontDisable", "LEFT", 435, 0, 220)
     row.dkp = fs(row, "GameFontHighlightLarge", "RIGHT", -12, 0)
     row:SetScript("OnClick", function(self)
       local n = self.data.name
@@ -134,7 +158,7 @@ local function standings(p)
 
   local amount = BC.Input(p, 70)
   amount:SetPoint("BOTTOMLEFT", 90, 42)
-  local reason = BC.Input(p, 350)
+  local reason = BC.Input(p, 520)
   reason:SetPoint("BOTTOMLEFT", 225, 42)
   reason:SetMaxLetters(30)
   fs(p, "GameFontNormalSmall", "BOTTOMLEFT", 15, 48):SetText("DKP (+/-)")
@@ -220,6 +244,7 @@ local function history(p)
       row:SetShown(g ~= nil)
       if g then
         local e = g.e
+        row.itemID = BC.LootID(e.reason)
         local link, icon = BC.LootInfo(e.reason)
         local who = colored(e.player, members[e.player])
         local what = e.reason:find("^undo ") and "visszavonás" or e.reason
@@ -244,8 +269,8 @@ local function history(p)
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(32, 32)
     row.icon:SetPoint("LEFT", 5, 0)
-    row.top = fs(row, "GameFontHighlight", "TOPLEFT", 46, -6, 460)
-    row.sub = fs(row, "GameFontDisableSmall", "BOTTOMLEFT", 46, 6, 460)
+    row.top = fs(row, "GameFontHighlight", "TOPLEFT", 46, -6, 620)
+    row.sub = fs(row, "GameFontDisableSmall", "BOTTOMLEFT", 46, 6, 620)
     row.value = fs(row, "GameFontNormalLarge", "RIGHT", -12, 0)
     -- visszavonás csak egyedi tételnél
     row:SetScript("OnClick", function(self)
@@ -256,6 +281,7 @@ local function history(p)
         BC.Print("Csoportos tétel: keress rá a játékos nevére, és vond vissza egyenként.")
       end
     end)
+    BC.ItemTooltip(row)
     rows[i] = row
   end
 
@@ -299,11 +325,11 @@ function BC.BuildAuction(p)
   local rows, offset = {}, 0
   local card = CreateFrame("Frame", nil, p, "BackdropTemplate")
   card:SetPoint("TOPLEFT", 15, -10)
-  card:SetSize(638, 126)
+  card:SetSize(798, 126)
   BC.Skin(card)
   fs(card, "GameFontNormalLarge", "TOPLEFT", 14, -12):SetText("Tárgy aukciója")
   fs(card, "GameFontDisableSmall", "TOPLEFT", 14, -34):SetText("Shift+katt egy tárgyra a mezöbe, vagy Alt+katt bármelyik tárgyra (táska, loot, chat)")
-  local box = BC.Input(card, 440)
+  local box = BC.Input(card, 600)
   box:SetPoint("TOPLEFT", 14, -52)
   box:SetHeight(28)
   local start = BC.Button(card, "Aukció indítása", 160, function()
@@ -351,6 +377,7 @@ function BC.BuildAuction(p)
       local e = list[i + offset]
       row:SetShown(e ~= nil)
       if e then
+        row.itemID = BC.LootID(e.reason)
         local link, icon = BC.LootInfo(e.reason)
         row.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_Note_01")
         row.item:SetText(link or e.reason:gsub("^loot: ?", ""))
@@ -365,9 +392,10 @@ function BC.BuildAuction(p)
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(24, 24)
     row.icon:SetPoint("LEFT", 4, 0)
-    row.item = fs(row, "GameFontHighlight", "LEFT", 36, 0, 280)
-    row.who = fs(row, "GameFontHighlight", "LEFT", 330, 0, 200)
+    row.item = fs(row, "GameFontHighlight", "LEFT", 36, 0, 420)
+    row.who = fs(row, "GameFontHighlight", "LEFT", 480, 0, 220)
     row.value = fs(row, "GameFontNormal", "RIGHT", -12, 0)
+    BC.ItemTooltip(row)
     rows[i] = row
   end
   wheel(p, function(d) offset = offset + d; draw() end)

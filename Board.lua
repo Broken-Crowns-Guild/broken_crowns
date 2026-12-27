@@ -75,7 +75,7 @@ function BC.BuildBoard(p)
 
   for i = 1, 4 do
     local c = CreateFrame("Frame", nil, p)
-    c:SetSize(638, 90)
+    c:SetSize(798, 90)
     c:SetPoint("TOPLEFT", 15, -8 - (i - 1) * 94)
     local back = c:CreateTexture(nil, "BACKGROUND")
     back:SetAllPoints()
@@ -94,14 +94,14 @@ function BC.BuildBoard(p)
     c.author = ink("GameFontNormalLarge", "TOPLEFT", 84, -9, 0.35, 0.08, 0.05)
     c.date = ink("GameFontNormalSmall", "TOPRIGHT", -40, -13, 0.36, 0.26, 0.12)
     c.text = ink("GameFontNormal", "TOPLEFT", 84, -38, 0.13, 0.08, 0.02)
-    c.text:SetSize(536, 46)
+    c.text:SetSize(696, 46)
     c.text:SetJustifyV("TOP")
     c.del = BC.Button(c, "X", 22, function() StaticPopup_Show("BC_UNPOST", nil, nil, c.id) end)
     c.del:SetPoint("TOPRIGHT", -8, -7)
     cards[i] = c
   end
 
-  input = BC.Input(p, 500)
+  input = BC.Input(p, 660)
   input:SetPoint("BOTTOMLEFT", 15, 16)
   input:SetHeight(28)
   input:SetMaxBytes(160)

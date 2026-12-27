@@ -97,8 +97,8 @@ function BC.BuildRoster(panel)
   hint:SetPoint("LEFT", search, "RIGHT", 10, 0)
   hint:SetText("Keresés: név, class, rang, jegyzet, main")
 
-  local x = { 6, 150, 200, 330, 470 }
-  local w = { 140, 40, 125, 135, 155 }
+  local x = { 6, 200, 260, 430, 590 }
+  local w = { 185, 40, 160, 150, 200 }
   local function columns(parent, font)
     local cols = {}
     for i = 1, 5 do
@@ -113,7 +113,7 @@ function BC.BuildRoster(panel)
   end
 
   local header = CreateFrame("Frame", nil, win)
-  header:SetSize(630, 18)
+  header:SetSize(798, 18)
   header:SetPoint("TOPLEFT", 15, -34)
   for i, fs in ipairs(columns(header, "GameFontNormal")) do
     fs:SetText(({ "Név", "Szint", "Rang", "Main", "Hely" })[i])

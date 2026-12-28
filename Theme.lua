@@ -105,7 +105,7 @@ local PAGES = {
   [1] = { "Guild", "A klán tagjai" }, [10] = { "Üzenöfal", "Hírek a vezetöségtöl" },
   [13] = { "Adok-Veszek", "Kérések és megbízások" }, [12] = { "Guildbank", "A klán kincstára" },
   [2] = { "DKP", "Pontok, napló, beállítások" }, [9] = { "Aukció", "Loot licit" },
-  [5] = { "Raid", "Események és jelentkezés" }, [11] = { "BiS", "A legjobb felszerelés" },
+  [14] = { "Események", "Klánprogramok és jelentkezés" }, [15] = { "Taktika", "Boss rajztábla" }, [11] = { "BiS", "A legjobb felszerelés" },
   [6] = { "Proffok", "Ki mit tud gyártani" }, [7] = { "Gear", "Felszerelés és GearScore" },
   [8] = { "Warn", "Figyelmeztetések" }, [4] = { "Beállítások", "Értékek és jogosultságok" },
 }
@@ -325,12 +325,13 @@ local function build()
 
   -- menü csoportokban: { fül sorszáma, ikon, építö }
   local menu = {
-    "KLÁN", { 1, "INV_Shirt_GuildTabard_01", BC.BuildRoster }, { 10, "INV_Letter_15", BC.BuildBoard },
-    { 13, "INV_Misc_Note_02", BC.BuildMarket }, { 12, "INV_Misc_Bag_07", BC.BuildBank },
-    "RAID", { 5, "Ability_Warrior_BattleShout", BC.BuildRaid }, { 2, "INV_Misc_Coin_01", BC.BuildDKP },
-    { 9, "INV_Misc_Bag_10", BC.BuildAuction }, { 11, "INV_Sword_39", BC.BuildBiS },
+    "KLÁN", { 1, "INV_Shirt_GuildTabard_01", BC.BuildRoster }, { 8, "INV_Misc_Note_01", BC.BuildWarns },
+    { 10, "INV_Letter_15", BC.BuildBoard }, { 13, "INV_Misc_Note_02", BC.BuildMarket },
+    { 12, "INV_Misc_Bag_07", BC.BuildBank },
+    "RAID", { 14, "INV_Misc_PocketWatch_01", BC.BuildEvents }, { 15, "INV_Misc_Map_01", BC.BuildTactics },
+    { 2, "INV_Misc_Coin_01", BC.BuildDKP }, { 9, "INV_Misc_Bag_10", BC.BuildAuction },
     "TAGOK", { 6, "Trade_BlackSmithing", BC.BuildProfs }, { 7, "INV_Chest_Plate01", BC.BuildGear },
-    { 8, "INV_Misc_Note_01", BC.BuildWarns },
+    { 11, "INV_Sword_39", BC.BuildBiS },
     "", { 4, "Trade_Engineering", BC.BuildSettings },
   }
   local y = -92

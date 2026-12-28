@@ -1,7 +1,7 @@
 local _, BC = ...
 
 -- Személyenkénti jogok. Ha nincs egyéni beállítás, a rang szerinti jog érvényes.
-local AREAS = { { "dkp", "DKP" }, { "raid", "Raid" }, { "board", "Üzenöfal" }, { "warn", "Warn" }, { "settings", "Beállítás" } }
+local AREAS = { { "dkp", "DKP" }, { "raid", "Esemény" }, { "board", "Üzenöfal" }, { "warn", "Warn" }, { "settings", "Beállítás" } }
 
 local function db() BC.db.grants = BC.db.grants or {}; return BC.db.grants end
 local function me() return BC.UnitFullName("player") end

@@ -2,6 +2,7 @@ local _, BC = ...
 
 -- ÚJ VERZIÓNÁL ide, legfelülre kell beírni a változásokat
 local NEWS = {
+  { "0.22.2", { "A Személyek fül neve: Jogosultságok testreszabása." } },
   { "0.22.1", { "A DKP frissítés ikon helyett szöveges gomb." } },
   { "0.22.0", { "A Beállítások fülek csak annak látszanak, akinek joga van hozzá." } },
   { "0.21.1", { "Javítva az üzenöfal számlálója." } },

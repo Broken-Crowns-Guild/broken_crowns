@@ -18,7 +18,7 @@ function BC.SubTabs(p, names)
     end
   end
   for i, name in ipairs(names) do
-    local b = BC.Button(p, name, 130, function() pick(i) end)
+    local b = BC.Button(p, name, #name > 16 and 260 or 130, function() pick(i) end)
     b:SetPoint("TOPLEFT", 15 + (i - 1) * 136, -8)
     b.line = b:CreateTexture(nil, "OVERLAY")
     b.line:SetPoint("BOTTOMLEFT", 2, -3)

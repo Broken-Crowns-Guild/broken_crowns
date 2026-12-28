@@ -106,7 +106,7 @@ end
 
 local baseSettings = BC.BuildSettings
 function BC.BuildSettings(p)
-  local frames = BC.SubTabs(p, { "Értékek", "Boss értékek", "Rangok", "Személyek" })
+  local frames = BC.SubTabs(p, { "Értékek", "Boss értékek", "Rangok", "Jogosultságok testreszabása" })
   BC.BuildRanks(frames[3])
   BC.BuildPeople(frames[4])
   baseSettings(frames[1])

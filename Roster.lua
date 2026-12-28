@@ -53,6 +53,14 @@ local function draw()
       local c = RAID_CLASS_COLORS[m.classFile] or NORMAL_FONT_COLOR
       row.cols[1]:SetText(m.name)
       row.cols[1]:SetTextColor(c.r, c.g, c.b)
+      local warned = BC.IsWarned and BC.IsWarned(m.name)
+      if warned then row.cols[1]:SetTextColor(1, 0.12, 0.1) end
+      if not row.warn then
+        row.warn = row:CreateTexture(nil, "BORDER")
+        row.warn:SetAllPoints()
+        row.warn:SetColorTexture(0.7, 0.05, 0.03, 0.28)
+      end
+      row.warn:SetShown(warned and true or false)
       row.cols[2]:SetText(m.level)
       row.cols[3]:SetText(m.rank)
       row.cols[4]:SetText(m.main or "")

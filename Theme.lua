@@ -97,23 +97,41 @@ function BC.Row(parent, width, y, index)
 end
 
 local main, current
-local embers
-local panels, tabs = {}, {}
+local panels, tabs, heads = {}, {}, {}
 local MEDIA = "Interface\\AddOns\\BrokenCrowns\\Media\\"
-local W, H = 1040, 730
+local W, H = 1040, 680
+
+local PAGES = {
+  [1] = { "Guild", "A klán tagjai" }, [10] = { "Üzenöfal", "Hírek a vezetöségtöl" },
+  [13] = { "Adok-Veszek", "Kérések és megbízások" }, [12] = { "Guildbank", "A klán kincstára" },
+  [2] = { "DKP", "Pontok, napló, beállítások" }, [9] = { "Aukció", "Loot licit" },
+  [5] = { "Raid", "Események és jelentkezés" }, [11] = { "BiS", "A legjobb felszerelés" },
+  [6] = { "Proffok", "Ki mit tud gyártani" }, [7] = { "Gear", "Felszerelés és GearScore" },
+  [8] = { "Warn", "Figyelmeztetések" }, [4] = { "Beállítások", "Értékek és jogosultságok" },
+}
 
 local function select(i)
   if i == 4 and not BC.CanSettings() then i = 1 end
+  local changed = current ~= i
   current = i
   for n, p in pairs(panels) do
-    p:SetShown(n == i)
-    tabs[n].face:SetTexture(MEDIA .. (n == i and "nav_on" or "nav"))
-    if n == i then
-      tabs[n].label:SetTextColor(0.12, 0.08, 0.02)
-    else
-      tabs[n].label:SetTextColor(1, 0.83, 0.31)
-    end
+    local on = n == i
+    p:SetShown(on)
+    heads[n]:SetShown(on)
+    tabs[n].active:SetShown(on)
+    tabs[n].bar:SetShown(on)
+    if on then tabs[n].label:SetTextColor(1, 0.95, 0.78) else tabs[n].label:SetTextColor(0.66, 0.70, 0.84) end
   end
+  if changed and UIFrameFadeIn and panels[i] then
+    UIFrameFadeIn(panels[i], 0.22, 0, 1)
+    UIFrameFadeIn(heads[i], 0.35, 0, 1)
+  end
+end
+
+local function color(parent, layer, r, g, b, a)
+  local t = parent:CreateTexture(nil, layer or "BACKGROUND")
+  t:SetColorTexture(r, g, b, a or 1)
+  return t
 end
 
 local function art(parent, file, w, h, x, y, layer, sub)
@@ -124,65 +142,56 @@ local function art(parent, file, w, h, x, y, layer, sub)
   return tx
 end
 
-local function navButton(i, name, icon, y)
-  local b = CreateFrame("Button", nil, main)
-  b:SetSize(134, 27)
-  b:SetPoint("TOPLEFT", 31, y)
-  b.face = b:CreateTexture(nil, "BACKGROUND")
-  b.face:SetAllPoints()
-  b.face:SetTexture(MEDIA .. "nav")
-  local pic = b:CreateTexture(nil, "ARTWORK")
-  pic:SetSize(18, 18)
-  pic:SetPoint("LEFT", 8, 0)
-  pic:SetTexture("Interface\\Icons\\" .. icon)
-  pic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-  b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  b.label:SetPoint("LEFT", 33, 0)
-  b.label:SetText(name)
-  local hl = b:CreateTexture(nil, "HIGHLIGHT")
-  hl:SetAllPoints()
-  hl:SetColorTexture(1, 0.85, 0.4, 0.18)
-  b:SetScript("OnClick", function() select(i) end)
-  return b
+-- vékony arany keretvonal
+local function outline(f, i, alpha)
+  local function line(p1, x1, y1, p2, x2, y2, w, h)
+    local t = f:CreateTexture(nil, "BORDER")
+    t:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], alpha)
+    t:SetPoint(p1, f, p1, x1, y1)
+    t:SetPoint(p2, f, p2, x2, y2)
+    if w then t:SetWidth(w) end
+    if h then t:SetHeight(h) end
+  end
+  line("TOPLEFT", i, -i, "TOPRIGHT", -i, -i, nil, 1)
+  line("BOTTOMLEFT", i, i, "BOTTOMRIGHT", -i, i, nil, 1)
+  line("TOPLEFT", i, -i, "BOTTOMLEFT", i, i, 1, nil)
+  line("TOPRIGHT", -i, -i, "BOTTOMRIGHT", -i, i, 1, nil)
 end
 
--- a logó mögötti lassan lüktetö fény
-local function pulse(tx)
+local function animate(tx, from, to, time)
   if not tx.CreateAnimationGroup then return end
   local group = tx:CreateAnimationGroup()
   group:SetLooping("BOUNCE")
   local a = group:CreateAnimation("Alpha")
-  a:SetFromAlpha(0.25)
-  a:SetToAlpha(0.75)
-  a:SetDuration(2.2)
+  a:SetFromAlpha(from)
+  a:SetToAlpha(to)
+  a:SetDuration(time)
   group:Play()
 end
 
 -- lassan felszálló arany szikrák
-function embers(parent)
-  for i = 1, 26 do
+local function embers(parent)
+  for i = 1, 18 do
     local e = parent:CreateTexture(nil, "OVERLAY")
-    local size = math.random(5, 12)
+    local size = math.random(4, 10)
     e:SetSize(size, size)
-    local left = i % 2 == 0
-    e:SetPoint("BOTTOMLEFT", left and math.random(0, 190) or math.random(W - 190, W), math.random(10, 420))
+    e:SetPoint("BOTTOMLEFT", i % 2 == 0 and math.random(0, 180) or math.random(W - 40, W), math.random(10, 360))
     e:SetTexture(MEDIA .. "glow")
     e:SetBlendMode("ADD")
     e:SetAlpha(0)
     if e.CreateAnimationGroup then
       local group = e:CreateAnimationGroup()
       group:SetLooping("REPEAT")
-      local time = math.random(40, 80) / 10
+      local time = math.random(50, 90) / 10
       local move = group:CreateAnimation("Translation")
-      move:SetOffset(math.random(-30, 30), math.random(70, 170))
+      move:SetOffset(math.random(-25, 25), math.random(70, 160))
       move:SetDuration(time)
       local show = group:CreateAnimation("Alpha")
       show:SetFromAlpha(0)
-      show:SetToAlpha(0.8)
+      show:SetToAlpha(0.7)
       show:SetDuration(time / 2)
-      show:SetSmoothing("IN_OUT")
       local hide = group:CreateAnimation("Alpha")
-      hide:SetFromAlpha(0.8)
+      hide:SetFromAlpha(0.7)
       hide:SetToAlpha(0)
       hide:SetStartDelay(time / 2)
       hide:SetDuration(time / 2)
@@ -191,11 +200,38 @@ function embers(parent)
   end
 end
 
+local function navButton(i, icon, y)
+  local b = CreateFrame("Button", nil, main)
+  b:SetSize(170, 27)
+  b:SetPoint("TOPLEFT", 13, y)
+  b.active = b:CreateTexture(nil, "BACKGROUND")
+  b.active:SetAllPoints()
+  b.active:SetTexture(MEDIA .. "navsel")
+  b.bar = color(b, "ARTWORK", 1, 0.84, 0.42, 1)
+  b.bar:SetSize(3, 27)
+  b.bar:SetPoint("LEFT")
+  local ring = color(b, "BORDER", GOLD[1], GOLD[2], GOLD[3], 0.7)
+  ring:SetSize(22, 22)
+  ring:SetPoint("LEFT", 11, 0)
+  local pic = b:CreateTexture(nil, "ARTWORK")
+  pic:SetSize(20, 20)
+  pic:SetPoint("CENTER", ring)
+  pic:SetTexture("Interface\\Icons\\" .. icon)
+  pic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  b.label:SetPoint("LEFT", 42, 0)
+  b.label:SetText(PAGES[i][1])
+  local hl = color(b, "HIGHLIGHT", 1, 0.85, 0.4, 0.14)
+  hl:SetAllPoints()
+  b:SetScript("OnClick", function() select(i) end)
+  return b
+end
+
 -- kisebb képernyön arányosan kicsinyít
 local function fit()
   local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
   if type(sw) == "number" and type(sh) == "number" and sw > 0 and sh > 0 then
-    main:SetScale(math.min(1.12, (sw - 80) / W, (sh - 80) / H))
+    main:SetScale(math.min(1.12, (sw - 60) / W, (sh - 90) / H))
   end
 end
 
@@ -212,53 +248,63 @@ local function build()
   main:SetScript("OnDragStop", main.StopMovingOrSizing)
   main:Hide()
   tinsert(UISpecialFrames, "BrokenCrownsFrame")
-  skin(main, DEEP, 0.98, 2)
-  art(main, "bg", W - 4, H - 4, 2, -2, "BACKGROUND", 1)
-  art(main, "header", W - 4, 136, 2, -2, "BORDER")
-  art(main, "banner", 176, 446, 10, -118, "BORDER")
 
-  local border = BC.Border(main, W, H, 28)
+  local shade = main:CreateTexture(nil, "BACKGROUND", nil, -8)
+  shade:SetPoint("TOPLEFT", -60, 60)
+  shade:SetPoint("BOTTOMRIGHT", 60, -60)
+  shade:SetTexture(MEDIA .. "shadow")
+  art(main, "bg2", W, H, 0, 0, "BACKGROUND", 1)
+  outline(main, 0, 0.95)
+  outline(main, 3, 0.35)
+
+  local side = color(main, "BORDER", 0, 0, 0, 0.35)
+  side:SetPoint("TOPLEFT", 8, -86)
+  side:SetPoint("BOTTOMLEFT", 8, 8)
+  side:SetWidth(180)
+  local sep = color(main, "BORDER", GOLD[1], GOLD[2], GOLD[3], 0.5)
+  sep:SetPoint("TOPLEFT", 8, -80)
+  sep:SetSize(W - 16, 1)
+
   local top = CreateFrame("Frame", nil, main)
   top:SetAllPoints()
-  top:SetFrameLevel(border:GetFrameLevel() + 1)
-  pulse(art(top, "glow", 260, 260, -70, 74, "ARTWORK"))
-  art(top, "logo", 170, 170, -24, 30, "OVERLAY")
-
-  -- lüktetö fény a cím mögött
-  pulse(art(main, "glow", 520, 110, (W - 520) / 2, 12, "ARTWORK", -1))
-  -- címer a felsö kereten
-  art(top, "crest", 74, 74, (W - 74) / 2, 50, "OVERLAY", 2)
-  local shade = main:CreateTexture(nil, "BACKGROUND", nil, -8)
-  shade:SetPoint("TOPLEFT", -74, 74)
-  shade:SetPoint("BOTTOMRIGHT", 74, -74)
-  shade:SetTexture(MEDIA .. "shadow")
+  top:SetFrameLevel(main:GetFrameLevel() + 20)
+  animate(art(main, "glow", 130, 130, -18, 24, "ARTWORK", -1), 0.2, 0.7, 2.4)
+  art(main, "logo", 82, 82, 8, 2, "ARTWORK")
+  animate(art(main, "glow", 460, 90, (W - 460) / 2, 8, "ARTWORK", -1), 0.25, 0.65, 2.2)
+  for _, c in ipairs({ { "TOPLEFT", 0, 1, 0, 1 }, { "TOPRIGHT", 1, 0, 0, 1 },
+    { "BOTTOMLEFT", 0, 1, 1, 0 }, { "BOTTOMRIGHT", 1, 0, 1, 0 } }) do
+    local f = top:CreateTexture(nil, "OVERLAY")
+    f:SetSize(44, 44)
+    f:SetPoint(c[1])
+    f:SetTexture(MEDIA .. "flourish")
+    f:SetTexCoord(c[2], c[3], c[4], c[5])
+  end
+  art(top, "crest", 60, 60, (W - 60) / 2, 34, "OVERLAY", 2)
   embers(top)
 
   local title = main:CreateFontString(nil, "OVERLAY")
-  title:SetFont("Fonts\\MORPHEUS.TTF", 46, "OUTLINE")
-  title:SetPoint("TOP", 0, -20)
+  title:SetFont("Fonts\\MORPHEUS.TTF", 36, "OUTLINE")
+  title:SetPoint("TOP", 0, -26)
   title:SetTextColor(0.98, 0.86, 0.52)
   title:SetText("Broken Crowns")
+  art(main, "wing_l", 140, 34, W / 2 - 280, -28, "ARTWORK")
+  art(main, "wing_r", 140, 34, W / 2 + 140, -28, "ARTWORK")
+  art(main, "divider", 340, 12, (W - 340) / 2, -66, "ARTWORK")
 
   local who = main:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
-  who:SetPoint("TOPLEFT", 200, -82)
-  local mode = main:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  mode:SetPoint("TOPLEFT", 200, -106)
-
+  who:SetPoint("TOPLEFT", 98, -23)
+  local mode = main:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  mode:SetPoint("TOPLEFT", 98, -47)
   local box = CreateFrame("Frame", nil, main)
   box:SetSize(156, 39)
-  box:SetPoint("TOPRIGHT", -52, -84)
-  local badge = box:CreateTexture(nil, "BACKGROUND")
-  badge:SetAllPoints()
-  badge:SetTexture(MEDIA .. "badge")
+  box:SetPoint("TOPRIGHT", -60, -21)
+  local badgeArt = box:CreateTexture(nil, "BACKGROUND")
+  badgeArt:SetAllPoints()
+  badgeArt:SetTexture(MEDIA .. "badge")
   local dkp = box:CreateFontString(nil, "OVERLAY")
   dkp:SetFont("Fonts\\FRIZQT__.TTF", 16, "OUTLINE")
   dkp:SetPoint("CENTER")
   dkp:SetTextColor(0.98, 0.86, 0.52)
-  -- díszvonal a cím alatt
-  art(main, "divider", 420, 16, (W - 420) / 2, -66, "ARTWORK")
-  art(main, "wing_l", 150, 38, W / 2 - 320, -24, "ARTWORK")
-  art(main, "wing_r", 150, 38, W / 2 + 170, -24, "ARTWORK")
 
   function BC.RefreshHeader()
     local allowed = BC.CanSettings()
@@ -274,72 +320,93 @@ local function build()
     BC.RefreshHeader()
     if UIFrameFadeIn then UIFrameFadeIn(main, 0.25, 0, 1) end
   end)
+  local close = BC.Button(top, "X", 24, function() main:Hide() end)
+  close:SetPoint("TOPRIGHT", -18, -28)
 
-  local close = BC.Button(main, "X", 24, function() main:Hide() end)
-  close:SetPoint("TOPRIGHT", -20, -18)
-
-  -- a sorszám a fül azonosítója, a lista sorrendje a menü sorrendje
+  -- menü csoportokban: { fül sorszáma, ikon, építö }
   local menu = {
-    { 1, "Guild", "INV_Shirt_GuildTabard_01", BC.BuildRoster },
-    { 10, "Üzenöfal", "INV_Letter_15", BC.BuildBoard },
-    { 2, "DKP", "INV_Misc_Coin_01", BC.BuildDKP },
-    { 9, "Aukció", "INV_Misc_Bag_10", BC.BuildAuction },
-    { 5, "Raid", "Ability_Warrior_BattleShout", BC.BuildRaid },
-    { 6, "Proffok", "Trade_BlackSmithing", BC.BuildProfs },
-    { 7, "Gear", "INV_Chest_Plate01", BC.BuildGear },
-    { 11, "BiS", "INV_Sword_39", BC.BuildBiS },
-    { 8, "Warn", "INV_Misc_Note_01", BC.BuildWarns },
-    { 13, "Marketplace", "INV_Misc_Note_02", BC.BuildMarket },
-    { 12, "Guildbank", "INV_Misc_Bag_07", BC.BuildBank },
-    { 4, "Beállítások", "Trade_Engineering", BC.BuildSettings },
+    "KLÁN", { 1, "INV_Shirt_GuildTabard_01", BC.BuildRoster }, { 10, "INV_Letter_15", BC.BuildBoard },
+    { 13, "INV_Misc_Note_02", BC.BuildMarket }, { 12, "INV_Misc_Bag_07", BC.BuildBank },
+    "RAID", { 5, "Ability_Warrior_BattleShout", BC.BuildRaid }, { 2, "INV_Misc_Coin_01", BC.BuildDKP },
+    { 9, "INV_Misc_Bag_10", BC.BuildAuction }, { 11, "INV_Sword_39", BC.BuildBiS },
+    "TAGOK", { 6, "Trade_BlackSmithing", BC.BuildProfs }, { 7, "INV_Chest_Plate01", BC.BuildGear },
+    { 8, "INV_Misc_Note_01", BC.BuildWarns },
+    "", { 4, "Trade_Engineering", BC.BuildSettings },
   }
-  for pos, def in ipairs(menu) do
-    local i = def[1]
-    -- a Beállítások legalul, kis térközzel
-    tabs[i] = navButton(i, def[2], def[3], -156 - (pos - 1) * 32 - (pos == #menu and 4 or 0))
-    local p = CreateFrame("Frame", nil, main)
-    p:SetPoint("TOPLEFT", 196, -148)
-    p:SetPoint("BOTTOMRIGHT", -16, 112)
-    p:Hide()
-    panels[i] = p
-    local inset = CreateFrame("Frame", nil, p, "BackdropTemplate")
-    inset:SetPoint("TOPLEFT", 2, 0)
-    inset:SetPoint("BOTTOMRIGHT", -2, 0)
-    inset:SetFrameLevel(p:GetFrameLevel())
-    skin(inset, DEEP, 0.45, 1)
-    for _, c in ipairs({ { "BOTTOMLEFT", 0, 1, 1, 0 }, { "BOTTOMRIGHT", 1, 0, 1, 0 } }) do
-      local f = inset:CreateTexture(nil, "OVERLAY")
-      f:SetSize(34, 34)
-      f:SetPoint(c[1])
-      f:SetTexture(MEDIA .. "flourish")
-      f:SetTexCoord(c[2], c[3], c[4], c[5])
+  local y = -92
+  for _, def in ipairs(menu) do
+    if type(def) == "string" then
+      if def == "" then
+        y = y - 18
+      else
+        local label = main:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        label:SetPoint("TOPLEFT", 22, y - 4)
+        label:SetText(def)
+        local rule = color(main, "ARTWORK", GOLD[1], GOLD[2], GOLD[3], 0.3)
+        rule:SetPoint("TOPLEFT", 74, y - 10)
+        rule:SetSize(106, 1)
+        y = y - 20
+      end
+    else
+      local i = def[1]
+      tabs[i] = navButton(i, def[2], y)
+      y = y - 29
+
+      local head = CreateFrame("Frame", nil, main)
+      head:SetSize(828, 44)
+      head:SetPoint("TOPLEFT", 196, -86)
+      local pic = head:CreateTexture(nil, "BACKGROUND")
+      pic:SetAllPoints()
+      pic:SetTexture(MEDIA .. "page_" .. i)
+      local name = head:CreateFontString(nil, "OVERLAY")
+      name:SetFont("Fonts\\MORPHEUS.TTF", 24, "OUTLINE")
+      name:SetPoint("LEFT", 16, 0)
+      name:SetTextColor(1, 0.92, 0.66)
+      name:SetText(PAGES[i][1])
+      local sub = head:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+      sub:SetPoint("LEFT", name, "RIGHT", 14, -3)
+      sub:SetText(PAGES[i][2])
+      local shine = head:CreateTexture(nil, "ARTWORK")
+      shine:SetSize(220, 44)
+      shine:SetPoint("LEFT", 40, 0)
+      shine:SetTexture(MEDIA .. "glow")
+      shine:SetBlendMode("ADD")
+      animate(shine, 0.05, 0.4, 3)
+      head:Hide()
+      heads[i] = head
+
+      local p = CreateFrame("Frame", nil, main)
+      p:SetPoint("TOPLEFT", 196, -136)
+      p:SetSize(828, 470)
+      p:Hide()
+      panels[i] = p
+      local inset = CreateFrame("Frame", nil, p, "BackdropTemplate")
+      inset:SetPoint("TOPLEFT", 0, 0)
+      inset:SetPoint("BOTTOMRIGHT", 0, 0)
+      inset:SetFrameLevel(p:GetFrameLevel())
+      skin(inset, DEEP, 0.6, 1)
+      inset:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 0.3)
+      def[3](p)
     end
-    def[4](p)
   end
 
+  -- alsó sáv: a guild napi üzenete
   local motd = CreateFrame("Frame", nil, main, "BackdropTemplate")
-  motd:SetSize(992, 82)
-  motd:SetPoint("BOTTOM", 0, 20)
-  skin(motd, DEEP, 1, 2)
+  motd:SetSize(828, 60)
+  motd:SetPoint("TOPLEFT", 196, -612)
+  skin(motd, DEEP, 1, 1)
   local back = motd:CreateTexture(nil, "BORDER")
-  back:SetPoint("TOPLEFT", 2, -2)
-  back:SetPoint("BOTTOMRIGHT", -2, 2)
+  back:SetPoint("TOPLEFT", 1, -1)
+  back:SetPoint("BOTTOMRIGHT", -1, 1)
   back:SetTexture(MEDIA .. "motd")
-  BC.Border(motd, 992, 82, 8)
-  for _, x in ipairs({ -285, 285 }) do
-    local line = motd:CreateTexture(nil, "ARTWORK")
-    line:SetSize(240, 14)
-    line:SetPoint("TOP", x, -12)
-    line:SetTexture(MEDIA .. "divider")
-  end
   local head = motd:CreateFontString(nil, "OVERLAY")
-  head:SetFont("Fonts\\MORPHEUS.TTF", 20, "OUTLINE")
-  head:SetPoint("TOP", 0, -9)
+  head:SetFont("Fonts\\MORPHEUS.TTF", 15, "OUTLINE")
+  head:SetPoint("TOP", 0, -5)
   head:SetTextColor(0.98, 0.86, 0.52)
   head:SetText("Guild Message of the Day")
-  local message = motd:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  message:SetPoint("TOP", 0, -34)
-  message:SetSize(950, 42)
+  local message = motd:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  message:SetPoint("TOP", 0, -23)
+  message:SetSize(800, 34)
   message:SetJustifyV("MIDDLE")
   local function update()
     local get = (C_GuildInfo and C_GuildInfo.GetMOTD) or GetGuildRosterMOTD
@@ -349,19 +416,14 @@ local function build()
   end
   motd:RegisterEvent("GUILD_MOTD")
   motd:RegisterEvent("GUILD_ROSTER_UPDATE")
-  motd:SetScript("OnEvent", function(_, event, text)
-    if event == "GUILD_MOTD" and text and not (issecretvalue and issecretvalue(text)) then
-      message:SetText(text)
-    else
-      update()
-    end
-  end)
+  motd:SetScript("OnEvent", update)
   motd:SetScript("OnShow", update)
   update()
+
   -- olvasatlan üzenetek jelzése
   local badge = CreateFrame("Frame", nil, tabs[10])
   badge:SetSize(20, 20)
-  badge:SetPoint("TOPRIGHT", 6, 7)
+  badge:SetPoint("RIGHT", -6, 0)
   badge:SetFrameLevel(tabs[10]:GetFrameLevel() + 3)
   local dot = badge:CreateTexture(nil, "BACKGROUND")
   dot:SetAllPoints()

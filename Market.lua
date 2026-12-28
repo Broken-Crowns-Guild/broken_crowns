@@ -101,7 +101,7 @@ function BC.BuildMarket(p)
   local draw
 
   local empty = BC.Text(p, "GameFontDisableLarge", "CENTER", 0, 0)
-  empty:SetText("Még nincs kérés a piacon.")
+  empty:SetText("Még nincs kérés.")
 
   -- kitöltendö ürlap
   local form = CreateFrame("Frame", nil, p, "BackdropTemplate")

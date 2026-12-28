@@ -68,6 +68,7 @@ local function takeBid(id, name, amount, spec)
   if auction.spec == 1 and spec == 2 then return end
   if auction.spec == spec and amount <= auction.high then return end
   auction.high, auction.spec, auction.leader = amount, spec, BC.MainOf(name)
+  auction.bidder = name
   -- az utolsó másodpercekben érkezö licit kitolja az idöt
   local o = BC.db.opt
   local rest = auction.ends - GetTime()
@@ -209,6 +210,7 @@ local function finish(id)
     say("Nincs licit: " .. a.item)
   else
     say(a.leader .. " nyerte: " .. a.item .. " (" .. a.high .. " DKP" .. (a.spec == 2 and ", off spec" or "") .. ")")
+    if BC.GiveItem then BC.GiveItem(a.bidder or a.leader, a.item) end
     StaticPopup_Show("BC_WIN", a.leader, a.high, { name = a.leader, amount = a.high, item = a.item })
   end
   if waiting[1] then C_Timer.After(3, function() BC.StartAuction(table.remove(waiting, 1)) end) end

@@ -147,6 +147,20 @@ local function score(items)
   return total, count > 0 and total / count or 0, math.floor(gs + 0.5)
 end
 
+local scores = {}
+local function cached(name, items)
+  local c = scores[name]
+  if c and GetTime() - c.time < 120 then return c.total, c.average, c.gs end
+  local total, average, gs = score(items)
+  -- csak akkor jegyezzük meg, ha minden tárgy adata megérkezett
+  local ready = next(items) ~= nil
+  for slot, item in pairs(items) do
+    if WEIGHT[slot] and not stats(item) then ready = false end
+  end
+  if ready then scores[name] = { time = GetTime(), total = total, average = average, gs = gs } end
+  return total, average, gs
+end
+
 -- Gear fül: balra a tagok, középen a felszerelés, jobbra a 3D modell
 function BC.BuildGear(p)
   local rows, slots, list, offset, selected = {}, {}, {}, 0, nil
@@ -174,19 +188,20 @@ function BC.BuildGear(p)
       row:SetShown(name ~= nil)
       if name then
         local data = name == own and { items = ownItems() } or db().gear[name]
-        local _, _, gs = score(data and data.items or {})
+        local _, _, gs = cached(name, data and data.items or {})
         row.text:SetText(name .. (gs > 0 and ("  |cffffd100" .. gs .. "|r") or ""))
         row.sel:SetShown(name == selected)
       end
     end
     -- a saját felszerelést közvetlenül a játékból olvassuk
     local g = selected == own and { items = ownItems() } or (selected and db().gear[selected])
-    local total, average, gs = score(g and g.items or {})
+    local total, average, gs = cached(selected or "", g and g.items or {})
     summary:SetText(string.format("GearScore: %d   ·   Item level összesen: %d   ·   átlag: %.1f", gs, total, average))
     local unit = selected and findUnit(selected)
     model:SetShown(unit ~= nil)
     none:SetShown(unit == nil)
-    if unit then model:SetUnit(unit) end
+    if unit and model.shownFor ~= selected then model:SetUnit(unit); model.shownFor = selected end
+    if not unit then model.shownFor = nil end
     for i, s in ipairs(SLOTS) do
       local item = g and g.items[s[1]]
       local link = item and (item:find("|H") and item or itemLink(item))
@@ -228,7 +243,12 @@ function BC.BuildGear(p)
   p:SetScript("OnShow", function() BC.ShareGear(); draw(); BC.RequestSync() end)
   BC.RefreshGear = function() if p:IsVisible() then draw() end end
   p:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-  p:SetScript("OnEvent", BC.RefreshGear)
+  local waiting
+  p:SetScript("OnEvent", function()
+    if waiting then return end
+    waiting = true
+    C_Timer.After(2, function() waiting = false; BC.RefreshGear() end)
+  end)
 end
 
 -- Warn fül
@@ -255,6 +275,10 @@ function BC.BuildWarns(p)
   end
   for i = 1, 16 do
     local row = BC.Row(p, 630, 9 - i * 22, i)
+    local bad = row:CreateTexture(nil, "BACKGROUND", nil, 2)
+    bad:SetPoint("TOPLEFT", 0, -1)
+    bad:SetPoint("BOTTOMRIGHT", 0, 1)
+    bad:SetTexture("Interface\\AddOns\\BrokenCrowns\\Media\\warn")
     row.text = text(row, "GameFontHighlight", "LEFT", 8, 0, 780)
     row:SetScript("OnClick", function(self)
       if BC.IsWarner() then StaticPopup_Show("BC_UNWARN", db().warns[self.id].target, nil, self.id) end

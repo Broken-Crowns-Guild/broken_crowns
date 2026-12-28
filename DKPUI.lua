@@ -30,9 +30,11 @@ function BC.SubTabs(p, names)
     f:SetPoint("TOPLEFT", 0, -40)
     f:SetPoint("BOTTOMRIGHT")
     f:Hide()
+    f.button = b
     frames[i] = f
   end
   pick(1)
+  frames.pick = pick
   return frames
 end
 
@@ -313,8 +315,14 @@ function BC.BuildDKP(p)
     GameTooltip:Show()
   end)
   sync:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  p:SetScript("OnShow", function() BC.UpdateRanks(); a(); b(); BC.RequestSync() end)
+  local function access()
+    local allowed = BC.CanSettings()
+    frames[3].button:SetShown(allowed)
+    if not allowed and frames[3]:IsShown() then frames.pick(1) end
+  end
+  p:SetScript("OnShow", function() BC.UpdateRanks(); access(); a(); b(); BC.RequestSync() end)
   BC.RefreshDKP = function()
+    access()
     if frames[1]:IsVisible() then a() end
     if frames[2]:IsVisible() then b() end
   end

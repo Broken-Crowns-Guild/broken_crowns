@@ -1,7 +1,7 @@
 local _, BC = ...
 
 -- Személyenkénti jogok. Ha nincs egyéni beállítás, a rang szerinti jog érvényes.
-local AREAS = { { "dkp", "DKP" }, { "raid", "Raid" }, { "board", "Üzenöfal" }, { "warn", "Warn" } }
+local AREAS = { { "dkp", "DKP" }, { "raid", "Raid" }, { "board", "Üzenöfal" }, { "warn", "Warn" }, { "settings", "Beállítás" } }
 
 local function db() BC.db.grants = BC.db.grants or {}; return BC.db.grants end
 local function me() return BC.UnitFullName("player") end
@@ -35,13 +35,16 @@ function BC.IsManager(name) return check(1, baseManager, name) end
 function BC.IsWarner(name) return check(4, baseWarner, name) end
 function BC.CanRaid(name) return check(2, baseManager, name) end
 function BC.CanBoard(name) return check(3, baseManager, name) end
+-- a Beállítások fülek láthatósága; alapból a DKP rangok
+function BC.CanSettings(name) return check(5, baseManager, name) end
 
 local function encode(name, g) return table.concat({ "R", g.time, name, g.mask }, "^") end
 
 local function set(name, area, value)
   if not isGM() then BC.Print("Egyéni jogot csak a guild master állíthat.") return end
-  local old = db()[name] or { time = 0, mask = "0000" }
-  local mask = old.mask:sub(1, area - 1) .. value .. old.mask:sub(area + 1)
+  local old = db()[name] or { time = 0, mask = "00000" }
+  local full = (old.mask .. "00000"):sub(1, 5)
+  local mask = full:sub(1, area - 1) .. value .. full:sub(area + 1)
   db()[name] = { time = math.max(GetServerTime(), old.time + 1), mask = mask }
   BC.Push(encode(name, db()[name]))
   BC.Log(AREAS[area][2] .. " jog " .. ({ ["0"] = "rang szerint", ["1"] = "BE", ["2"] = "KI" })[value] .. ": " .. name)
@@ -59,7 +62,7 @@ function BC.ExtraRecord(record, sender)
     end)
     return
   end
-  local t, name, mask = record:match("^R%^(%d+)%^([^%^]+)%^([012][012][012][012])$")
+  local t, name, mask = record:match("^R%^(%d+)%^([^%^]+)%^([012]+)$")
   t = tonumber(t)
   -- csak a guild mastertöl, vagy 1. rangú tag továbbításában fogadjuk el
   local rank = BC.RankOf(sender)
@@ -76,9 +79,9 @@ function BC.BuildPeople(p)
   search:SetPoint("TOPLEFT", 15, -2)
   BC.Text(p, "GameFontDisableSmall", "TOPLEFT", 250, -8):SetText("Pipa: van joga. Bal katt: ki/be, jobb katt: vissza a rang szerintire (*).")
   for i, a in ipairs(AREAS) do
-    BC.Text(p, "GameFontNormalSmall", "TOPLEFT", 430 + (i - 1) * 95, -30):SetText(a[2])
+    BC.Text(p, "GameFontNormalSmall", "TOPLEFT", 411 + (i - 1) * 78, -30):SetText(a[2])
   end
-  local checks = { BC.IsManager, BC.CanRaid, BC.CanBoard, BC.IsWarner }
+  local checks = { BC.IsManager, BC.CanRaid, BC.CanBoard, BC.IsWarner, BC.CanSettings }
 
   draw = function()
     local list, q = {}, search:GetText():lower()
@@ -114,12 +117,12 @@ function BC.BuildPeople(p)
   for i = 1, 14 do
     local row = BC.Row(p, 630, -22 - i * 25, i)
     row:SetHeight(24)
-    row.text = BC.Text(row, "GameFontHighlight", "LEFT", 8, 0, 400)
+    row.text = BC.Text(row, "GameFontHighlight", "LEFT", 8, 0, 370)
     row.boxes = {}
     for area = 1, #AREAS do
       local box = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
       box:SetSize(22, 22)
-      box:SetPoint("LEFT", 420 + (area - 1) * 95, 0)
+      box:SetPoint("LEFT", 400 + (area - 1) * 78, 0)
       box:RegisterForClicks("LeftButtonUp", "RightButtonUp")
       box.star = BC.Text(box, "GameFontNormal", "LEFT", 22, 0)
       box.star:SetText("*")

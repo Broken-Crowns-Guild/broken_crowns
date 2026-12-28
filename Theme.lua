@@ -103,6 +103,7 @@ local MEDIA = "Interface\\AddOns\\BrokenCrowns\\Media\\"
 local W, H = 1040, 730
 
 local function select(i)
+  if i == 4 and not BC.CanSettings() then i = 1 end
   current = i
   for n, p in pairs(panels) do
     p:SetShown(n == i)
@@ -260,6 +261,9 @@ local function build()
   art(main, "wing_r", 150, 38, W / 2 + 170, -24, "ARTWORK")
 
   function BC.RefreshHeader()
+    local allowed = BC.CanSettings()
+    if tabs[4] then tabs[4]:SetShown(allowed) end
+    if current == 4 and not allowed then select(1) end
     local name = BC.UnitFullName("player")
     local _, rankName = GetGuildInfo("player")
     who:SetText(name)
@@ -371,6 +375,7 @@ local function build()
     badge:SetShown(n > 0)
   end
   main:HookScript("OnShow", BC.UpdateBadge)
+  BC.RefreshHeader()
   BC.UpdateBadge()
   fit()
 end

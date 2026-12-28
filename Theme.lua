@@ -97,13 +97,14 @@ function BC.Row(parent, width, y, index)
 end
 
 local main, current
+local embers
 local panels, tabs = {}, {}
 local MEDIA = "Interface\\AddOns\\BrokenCrowns\\Media\\"
 local W, H = 1040, 730
 
 local function select(i)
   current = i
-  for n, p in ipairs(panels) do
+  for n, p in pairs(panels) do
     p:SetShown(n == i)
     tabs[n].face:SetTexture(MEDIA .. (n == i and "nav_on" or "nav"))
     if n == i then
@@ -124,7 +125,7 @@ end
 
 local function navButton(i, name, icon, y)
   local b = CreateFrame("Button", nil, main)
-  b:SetSize(134, 28)
+  b:SetSize(134, 27)
   b:SetPoint("TOPLEFT", 31, y)
   b.face = b:CreateTexture(nil, "BACKGROUND")
   b.face:SetAllPoints()
@@ -156,6 +157,39 @@ local function pulse(tx)
   group:Play()
 end
 
+-- lassan felszálló arany szikrák
+function embers(parent)
+  for i = 1, 26 do
+    local e = parent:CreateTexture(nil, "OVERLAY")
+    local size = math.random(5, 12)
+    e:SetSize(size, size)
+    local left = i % 2 == 0
+    e:SetPoint("BOTTOMLEFT", left and math.random(0, 190) or math.random(W - 190, W), math.random(10, 420))
+    e:SetTexture(MEDIA .. "glow")
+    e:SetBlendMode("ADD")
+    e:SetAlpha(0)
+    if e.CreateAnimationGroup then
+      local group = e:CreateAnimationGroup()
+      group:SetLooping("REPEAT")
+      local time = math.random(40, 80) / 10
+      local move = group:CreateAnimation("Translation")
+      move:SetOffset(math.random(-30, 30), math.random(70, 170))
+      move:SetDuration(time)
+      local show = group:CreateAnimation("Alpha")
+      show:SetFromAlpha(0)
+      show:SetToAlpha(0.8)
+      show:SetDuration(time / 2)
+      show:SetSmoothing("IN_OUT")
+      local hide = group:CreateAnimation("Alpha")
+      hide:SetFromAlpha(0.8)
+      hide:SetToAlpha(0)
+      hide:SetStartDelay(time / 2)
+      hide:SetDuration(time / 2)
+      group:Play()
+    end
+  end
+end
+
 -- kisebb képernyön arányosan kicsinyít
 local function fit()
   local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
@@ -180,7 +214,7 @@ local function build()
   skin(main, DEEP, 0.98, 2)
   art(main, "bg", W - 4, H - 4, 2, -2, "BACKGROUND", 1)
   art(main, "header", W - 4, 136, 2, -2, "BORDER")
-  art(main, "banner", 176, 508, 10, -118, "BORDER")
+  art(main, "banner", 176, 446, 10, -118, "BORDER")
 
   local border = BC.Border(main, W, H, 28)
   local top = CreateFrame("Frame", nil, main)
@@ -189,9 +223,19 @@ local function build()
   pulse(art(top, "glow", 260, 260, -70, 74, "ARTWORK"))
   art(top, "logo", 170, 170, -24, 30, "OVERLAY")
 
+  -- lüktetö fény a cím mögött
+  pulse(art(main, "glow", 520, 110, (W - 520) / 2, 12, "ARTWORK", -1))
+  -- címer a felsö kereten
+  art(top, "crest", 74, 74, (W - 74) / 2, 50, "OVERLAY", 2)
+  local shade = main:CreateTexture(nil, "BACKGROUND", nil, -8)
+  shade:SetPoint("TOPLEFT", -74, 74)
+  shade:SetPoint("BOTTOMRIGHT", 74, -74)
+  shade:SetTexture(MEDIA .. "shadow")
+  embers(top)
+
   local title = main:CreateFontString(nil, "OVERLAY")
   title:SetFont("Fonts\\MORPHEUS.TTF", 46, "OUTLINE")
-  title:SetPoint("TOPLEFT", 196, -22)
+  title:SetPoint("TOP", 0, -20)
   title:SetTextColor(0.98, 0.86, 0.52)
   title:SetText("Broken Crowns")
 
@@ -211,7 +255,9 @@ local function build()
   dkp:SetPoint("CENTER")
   dkp:SetTextColor(0.98, 0.86, 0.52)
   -- díszvonal a cím alatt
-  art(main, "divider", 380, 16, 196, -66, "ARTWORK")
+  art(main, "divider", 420, 16, (W - 420) / 2, -66, "ARTWORK")
+  art(main, "wing_l", 150, 38, W / 2 - 320, -24, "ARTWORK")
+  art(main, "wing_r", 150, 38, W / 2 + 170, -24, "ARTWORK")
 
   function BC.RefreshHeader()
     local name = BC.UnitFullName("player")
@@ -239,14 +285,13 @@ local function build()
     { 7, "Gear", "INV_Chest_Plate01", BC.BuildGear },
     { 11, "BiS", "INV_Sword_39", BC.BuildBiS },
     { 8, "Warn", "INV_Misc_Note_01", BC.BuildWarns },
-    { 3, "Rangok", "INV_Crown_01", BC.BuildRanks },
-    { 12, "Bank", "INV_Misc_Bag_07", BC.BuildBank },
+    { 12, "Guildbank", "INV_Misc_Bag_07", BC.BuildBank },
     { 4, "Beállítások", "Trade_Engineering", BC.BuildSettings },
   }
   for pos, def in ipairs(menu) do
     local i = def[1]
     -- a Beállítások legalul, kis térközzel
-    tabs[i] = navButton(i, def[2], def[3], -152 - (pos - 1) * 35 - (pos == #menu and 6 or 0))
+    tabs[i] = navButton(i, def[2], def[3], -158 - (pos - 1) * 34 - (pos == #menu and 6 or 0))
     local p = CreateFrame("Frame", nil, main)
     p:SetPoint("TOPLEFT", 196, -148)
     p:SetPoint("BOTTOMRIGHT", -16, 112)
@@ -309,6 +354,23 @@ local function build()
   end)
   motd:SetScript("OnShow", update)
   update()
+  -- olvasatlan üzenetek jelzése
+  local badge = CreateFrame("Frame", nil, tabs[10])
+  badge:SetSize(19, 19)
+  badge:SetPoint("TOPRIGHT", 6, 7)
+  badge:SetFrameLevel(tabs[10]:GetFrameLevel() + 3)
+  local dot = badge:CreateTexture(nil, "BACKGROUND")
+  dot:SetAllPoints()
+  dot:SetTexture("Interface\\COMMON\\Indicator-Red")
+  local count = badge:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  count:SetPoint("CENTER", 0, 0)
+  function BC.UpdateBadge()
+    local n = BC.UnreadCount()
+    count:SetText(n > 9 and "9+" or tostring(n))
+    badge:SetShown(n > 0)
+  end
+  main:HookScript("OnShow", BC.UpdateBadge)
+  BC.UpdateBadge()
   fit()
 end
 

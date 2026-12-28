@@ -52,7 +52,7 @@ end
 
 -- szinkron kérésre: mindenki a sajátját küldi, az officer mindent
 local function answer()
-  local d, all = db(), BC.IsManager()
+  local d, all = db(), BC.CanRaid()
   shareProfs()
   if all then
     for id, e in pairs(d.events) do BC.Push(encEvent(id, e)) end
@@ -75,7 +75,7 @@ function BC.SocialRecord(record, sender)
   if kind == "N" then
     local t, id, del, title, when = record:match("^N%^(%d+)%^(%d+)%^([01])%^([^%^]*)%^([^%^]*)$")
     t = tonumber(t)
-    if t and BC.IsManager(sender) and t > (d.events[id] and d.events[id].time or 0) then
+    if t and BC.CanRaid(sender) and t > (d.events[id] and d.events[id].time or 0) then
       d.events[id] = { time = t, deleted = del == "1", title = title, when = when }
     end
   elseif kind == "G" then
@@ -100,7 +100,7 @@ function BC.SocialRecord(record, sender)
 end
 
 function BC.CreateEvent(title, when)
-  if not BC.IsManager() then BC.Print("Eseményt csak DKP joggal lehet létrehozni.") return end
+  if not BC.CanRaid() then BC.Print("Ehhez Raid jog kell.") return end
   title, when = clean(title, 40), clean(when, 30)
   if title == "" or when == "" then BC.Print("Add meg a nevet és az idöpontot.") return end
   local id = tostring(GetServerTime()) .. math.random(999)
@@ -112,7 +112,7 @@ end
 
 function BC.DeleteEvent(id)
   local e = db().events[id]
-  if not e or not BC.IsManager() then return end
+  if not e or not BC.CanRaid() then return end
   e.deleted, e.time = true, GetServerTime() + 1
   BC.Push(encEvent(id, e))
   refresh()
@@ -130,7 +130,7 @@ end
 -- Raid fül
 function BC.BuildRaid(p)
   local rows, list, selected, offset = {}, {}, nil, 0
-  local detail, titleBox, whenBox
+  local detail, whenBox
 
   local function names(eid, role)
     local t = {}
@@ -193,24 +193,51 @@ function BC.BuildRaid(p)
     b:SetPoint("BOTTOMLEFT", 15 + (i - 1) * 128, 70)
   end
 
-  titleBox = BC.Input(p, 190)
-  titleBox:SetPoint("BOTTOMLEFT", 15, 20)
-  whenBox = BC.Input(p, 140)
-  whenBox:SetPoint("LEFT", titleBox, "RIGHT", 10, 0)
-  local l = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  l:SetPoint("BOTTOMLEFT", titleBox, "TOPLEFT", 0, 3)
-  l:SetText("Új esemény: név, majd idöpont (pl. 01.05 20:00)")
-  local add = BC.Button(p, "Létrehoz", 110, function()
-    local id = BC.CreateEvent(titleBox:GetText(), whenBox:GetText())
-    if id then selected = id; titleBox:SetText(""); whenBox:SetText(""); draw() end
+  local RAIDS = { "Barrow Deeps", "Hyjal Summit", "Molten Core", "Onyxia's Lair", "Blackwing Lair",
+    "Upper Blackrock Spire", "Zul'Gurub" }
+  local picker = CreateFrame("Frame", nil, p, "BackdropTemplate")
+  picker:SetSize(380, 330)
+  picker:SetPoint("CENTER", 0, 0)
+  picker:SetFrameStrata("DIALOG")
+  picker:EnableMouse(true)
+  BC.Skin(picker)
+  BC.Border(picker, 380, 330, 14)
+  BC.Text(picker, "GameFontNormalLarge", "TOP", 0, -18):SetText("Új raid esemény")
+  local choice, choices = nil, {}
+  for i, raid in ipairs(RAIDS) do
+    local b = BC.Button(picker, raid, 210, function()
+      choice = raid
+      for n, other in ipairs(choices) do other:SetAlpha(RAIDS[n] == choice and 1 or 0.45) end
+    end)
+    b:SetPoint("TOPLEFT", i % 2 == 1 and 18 or 196, -52 - math.floor((i - 1) / 2) * 34)
+    choices[i] = b
+  end
+  BC.Text(picker, "GameFontNormalSmall", "TOPLEFT", 22, -198):SetText("Idöpont (pl. 01.05 20:00)")
+  whenBox = BC.Input(picker, 340)
+  whenBox:SetPoint("TOPLEFT", 20, -216)
+  local ok = BC.Button(picker, "Létrehoz", 170, function()
+    if not choice then BC.Print("Válassz raidet.") return end
+    local id = BC.CreateEvent(choice, whenBox:GetText())
+    if id then selected = id; whenBox:SetText(""); picker:Hide(); draw() end
   end)
-  add:SetPoint("LEFT", whenBox, "RIGHT", 10, 0)
-  local del = BC.Button(p, "Törlés", 100, function() if selected then BC.DeleteEvent(selected) end end)
+  ok:SetPoint("BOTTOMLEFT", 30, 22)
+  local cancel = BC.Button(picker, "Mégse", 170, function() picker:Hide() end)
+  cancel:SetPoint("BOTTOMRIGHT", -30, 22)
+  picker:Hide()
+
+  local add = BC.Button(p, "Létrehozás", 160, function()
+    choice = nil
+    for _, b in ipairs(choices) do b:SetAlpha(1) end
+    picker:Show()
+  end)
+  add:SetPoint("BOTTOMLEFT", 15, 20)
+  local del = BC.Button(p, "Törlés", 110, function() if selected then BC.DeleteEvent(selected) end end)
   del:SetPoint("LEFT", add, "RIGHT", 8, 0)
+  local function managerOnly() add:SetShown(BC.CanRaid()); del:SetShown(BC.CanRaid()) end
 
   p:EnableMouseWheel(true)
   p:SetScript("OnMouseWheel", function(_, delta) offset = offset - delta; draw() end)
-  p:SetScript("OnShow", function() draw(); BC.RequestSync() end)
+  p:SetScript("OnShow", function() BC.UpdateRanks(); managerOnly(); draw(); BC.RequestSync() end)
   BC.RefreshRaid = function() if p:IsVisible() then draw() end end
 end
 

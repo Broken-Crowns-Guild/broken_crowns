@@ -18,22 +18,41 @@ local function sorted()
   return t
 end
 
-local function refresh() if BC.RefreshBoard then BC.RefreshBoard() end end
+local function read() BC.db.boardRead = BC.db.boardRead or {}; return BC.db.boardRead end
+
+function BC.UnreadCount()
+  local n = 0
+  for id, m in pairs(db()) do
+    if not m.deleted and not read()[id] then n = n + 1 end
+  end
+  return n
+end
+
+local function markRead()
+  for id in pairs(db()) do read()[id] = true end
+  if BC.UpdateBadge then BC.UpdateBadge() end
+end
+
+local function refresh()
+  if BC.RefreshBoard then BC.RefreshBoard() end
+  if BC.UpdateBadge then BC.UpdateBadge() end
+end
 
 function BC.PostMessage(text)
-  if not BC.IsManager() then BC.Print("Üzenetet csak DKP joggal lehet kiírni.") return end
+  if not BC.CanBoard() then BC.Print("Üzenetet csak Üzenöfal joggal lehet kiírni.") return end
   text = clean(text, 160):match("^%s*(.-)%s*$")
   if text == "" then return end
   local id = tostring(GetServerTime()) .. math.random(100, 999)
   db()[id] = { time = GetServerTime(), author = BC.UnitFullName("player"), text = text }
   BC.Push(encode(id, db()[id]))
+  read()[id] = true
   refresh()
   return id
 end
 
 function BC.DeleteMessage(id)
   local m = db()[id]
-  if not m or not BC.IsManager() then return end
+  if not m or not BC.CanBoard() then return end
   m.deleted, m.time = true, math.max(GetServerTime(), m.time + 1)
   BC.Push(encode(id, m))
   refresh()
@@ -45,7 +64,7 @@ function BC.ExtraRecord(record, sender)
   base(record, sender)
   if record == "H" then
     C_Timer.After(math.random(4, 12), function()
-      if not BC.IsManager() then return end
+      if not BC.CanBoard() then return end
       local ids = sorted()
       for i = 1, math.min(#ids, 30) do BC.Push(encode(ids[i], db()[ids[i]])) end
       for id, m in pairs(db()) do
@@ -56,7 +75,7 @@ function BC.ExtraRecord(record, sender)
   end
   local t, id, del, author, text = record:match("^M%^(%d+)%^(%d+)%^([01])%^([^%^]+)%^(.*)$")
   t = tonumber(t)
-  if not t or not BC.IsManager(sender) then return end
+  if not t or not BC.CanBoard(sender) then return end
   local old = db()[id]
   if old and old.time >= t then return end
   db()[id] = { time = t, deleted = del == "1", author = author, text = text }
@@ -115,7 +134,7 @@ function BC.BuildBoard(p)
   input:SetScript("OnEnterPressed", function() post:Click() end)
 
   draw = function()
-    local ids, manager = sorted(), BC.IsManager()
+    local ids, manager = sorted(), BC.CanBoard()
     offset = math.max(0, math.min(offset, #ids - 4))
     for i, c in ipairs(cards) do
       local id = ids[i + offset]
@@ -135,8 +154,8 @@ function BC.BuildBoard(p)
 
   p:EnableMouseWheel(true)
   p:SetScript("OnMouseWheel", function(_, delta) offset = offset - delta; draw() end)
-  p:SetScript("OnShow", function() BC.UpdateRanks(); draw(); BC.RequestSync() end)
-  BC.RefreshBoard = function() if p:IsVisible() then draw() end end
+  p:SetScript("OnShow", function() BC.UpdateRanks(); draw(); markRead(); BC.RequestSync() end)
+  BC.RefreshBoard = function() if p:IsVisible() then draw(); markRead() end end
 end
 
 StaticPopupDialogs.BC_UNPOST = {

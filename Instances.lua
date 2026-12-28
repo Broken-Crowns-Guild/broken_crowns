@@ -106,7 +106,9 @@ end
 
 local baseSettings = BC.BuildSettings
 function BC.BuildSettings(p)
-  local frames = BC.SubTabs(p, { "Értékek", "Boss értékek" })
+  local frames = BC.SubTabs(p, { "Értékek", "Boss értékek", "Rangok", "Személyek" })
+  BC.BuildRanks(frames[3])
+  BC.BuildPeople(frames[4])
   baseSettings(frames[1])
   local q = frames[2]
   local rows, list, open, offset = {}, {}, {}, 0

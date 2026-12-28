@@ -60,6 +60,8 @@ function BC.IsManager(name)
   return BC.IsMember() and r ~= nil and (r == 0 or p.ranks[r] or p.names[name or me()]) == true or (BC.IsMember() and r == 0)
 end
 
+function BC.RankOf(name) return ranks[name] end
+
 function BC.IsGuildie(name) return ranks[name] ~= nil end
 
 -- a tétel azonosítója a szerzö nevével kezdödik

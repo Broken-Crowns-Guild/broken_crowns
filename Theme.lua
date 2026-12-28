@@ -289,13 +289,14 @@ local function build()
     { 7, "Gear", "INV_Chest_Plate01", BC.BuildGear },
     { 11, "BiS", "INV_Sword_39", BC.BuildBiS },
     { 8, "Warn", "INV_Misc_Note_01", BC.BuildWarns },
+    { 13, "Marketplace", "INV_Misc_Note_02", BC.BuildMarket },
     { 12, "Guildbank", "INV_Misc_Bag_07", BC.BuildBank },
     { 4, "Beállítások", "Trade_Engineering", BC.BuildSettings },
   }
   for pos, def in ipairs(menu) do
     local i = def[1]
     -- a Beállítások legalul, kis térközzel
-    tabs[i] = navButton(i, def[2], def[3], -158 - (pos - 1) * 34 - (pos == #menu and 6 or 0))
+    tabs[i] = navButton(i, def[2], def[3], -156 - (pos - 1) * 32 - (pos == #menu and 4 or 0))
     local p = CreateFrame("Frame", nil, main)
     p:SetPoint("TOPLEFT", 196, -148)
     p:SetPoint("BOTTOMRIGHT", -16, 112)

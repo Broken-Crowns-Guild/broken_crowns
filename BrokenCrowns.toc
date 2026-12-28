@@ -2,7 +2,7 @@
 ## Title: Broken Crowns - Ultimate Guild Addon
 ## Notes: Guild lista, alt-main párosítás, üdvözlö üzenet
 ## IconTexture: Interface\AddOns\BrokenCrowns\Media\logo
-## Version: 0.23.0
+## Version: 0.24.0
 ## SavedVariables: BrokenCrownsDB
 
 Core.lua
@@ -22,3 +22,4 @@ Options.lua
 Bank.lua
 Changelog.lua
 Perm.lua
+Market.lua

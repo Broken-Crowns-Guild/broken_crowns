@@ -2,6 +2,7 @@ local _, BC = ...
 
 -- ÚJ VERZIÓNÁL ide, legfelülre kell beírni a változásokat
 local NEWS = {
+  { "0.22.1", { "A DKP frissítés ikon helyett szöveges gomb." } },
   { "0.22.0", { "A Beállítások fülek csak annak látszanak, akinek joga van hozzá." } },
   { "0.21.1", { "Javítva az üzenöfal számlálója." } },
   { "0.21.0", { "Új díszes fejléc, olvasatlan üzenet jelzö, személyenkénti jogok.", "Raid létrehozás listából, Rangok a Beállításokban." } },

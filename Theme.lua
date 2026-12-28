@@ -268,7 +268,7 @@ local function build()
     local _, rankName = GetGuildInfo("player")
     who:SetText(name)
     mode:SetText((rankName or "?") .. " mód")
-    dkp:SetText("DKP: " .. (BC.Balances()[BC.MainOf(name)] or 0))
+    dkp:SetText(BC.DKPSystemOn() and ("DKP: " .. (BC.Balances()[BC.MainOf(name)] or 0)) or "DKP: KI")
   end
   main:SetScript("OnShow", function()
     BC.RefreshHeader()

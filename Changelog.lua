@@ -2,6 +2,7 @@ local _, BC = ...
 
 -- ÚJ VERZIÓNÁL ide, legfelülre kell beírni a változásokat
 local NEWS = {
+  { "0.23.0", { "A teljes DKP rendszer ki-be kapcsolható (DKP, Beállítások)." } },
   { "0.22.2", { "A Személyek fül neve: Jogosultságok testreszabása." } },
   { "0.22.1", { "A DKP frissítés ikon helyett szöveges gomb." } },
   { "0.22.0", { "A Beállítások fülek csak annak látszanak, akinek joga van hozzá." } },

@@ -28,7 +28,7 @@ end
 function BC.WeeklyDecay()
   local o = opt()
   local _, _, rank = GetGuildInfo("player")
-  if not (BC.IsMember() and rank == 0 and o.decay) or week() <= o.week then return end
+  if not (BC.IsMember() and rank == 0 and o.decay and BC.DKPSystemOn()) or week() <= o.week then return end
   local w, n = week(), 0
   for name, bal in pairs(BC.Balances()) do
     local cut = math.floor(bal * o.pct / 100)
@@ -43,10 +43,61 @@ function BC.WeeklyDecay()
   if n > 0 then BC.Print("Heti decay levonva " .. n .. " játékostól (" .. o.pct .. "%).") end
 end
 
+-- a teljes DKP rendszer fökapcsolója (az egyenlegek és a log megmaradnak)
+local function system() BC.db.system = BC.db.system or { time = 0, off = false }; return BC.db.system end
+function BC.DKPSystemOn() return not system().off end
+
+local function updated()
+  if not BC.DKPSystemOn() and BC.StopAuction then BC.StopAuction() end
+  refresh()
+  if BC.RefreshHeader then BC.RefreshHeader() end
+  if BC.RefreshDKP then BC.RefreshDKP() end
+end
+
+local function toggleSystem()
+  if not BC.IsManager() then BC.Print("Ehhez DKP jog kell.") return end
+  local s = system()
+  s.off, s.time = not s.off, math.max(GetServerTime(), s.time + 1)
+  -- visszakapcsoláskor nem könyveljük utólag a kimaradt decayt
+  if not s.off then opt().week = week() end
+  BC.Push("Y^" .. s.time .. "^" .. (s.off and 1 or 0))
+  BC.Log("DKP rendszer " .. (s.off and "kikapcsolva" or "bekapcsolva"))
+  updated()
+end
+
+local function blocked()
+  if BC.DKPSystemOn() then return false end
+  BC.Print("A DKP rendszer ki van kapcsolva.")
+  return true
+end
+
+local baseAdd, baseList, baseRaid, baseAuction, baseEnabled =
+  BC.Add, BC.AwardList, BC.AwardRaid, BC.StartAuction, BC.DKPEnabled
+-- a 0 pontos log bejegyzések kikapcsolva is bekerülnek
+function BC.Add(player, amount, reason)
+  if amount ~= 0 and blocked() then return end
+  return baseAdd(player, amount, reason)
+end
+function BC.AwardList(...) if not blocked() then baseList(...) end end
+function BC.AwardRaid(...) if not blocked() then baseRaid(...) end end
+function BC.StartAuction(...) if not blocked() then baseAuction(...) end end
+function BC.DKPEnabled(boss) return BC.DKPSystemOn() and baseEnabled(boss) end
+
 local base = BC.ExtraRecord
 function BC.ExtraRecord(record, sender)
   base(record, sender)
+  local st, off = record:match("^Y%^(%d+)%^([01])$")
+  if st then
+    if BC.IsManager(sender) and tonumber(st) > system().time then
+      BC.db.system = { time = tonumber(st), off = off == "1" }
+      updated()
+    end
+    return
+  end
   if record == "H" then
+    C_Timer.After(math.random(2, 5), function()
+      if BC.IsManager() and system().time > 0 then BC.Push("Y^" .. system().time .. "^" .. (system().off and 1 or 0)) end
+    end)
     C_Timer.After(math.random(3, 9), function()
       if BC.IsManager() and opt().time > 0 then BC.Push(encode()) end
     end)
@@ -101,8 +152,13 @@ function BC.BuildOptions(p)
   local pct = number(330, -198, "pct", 100, "heti decay százalék")
   label(-238, "Szerdánként, a guild master belépésekor vonja le.", "GameFontDisableSmall")
 
+  label(-272, "DKP rendszer", "GameFontNormalLarge")
+  local main = button(24, -300, 240, toggleSystem)
+  label(-336, "Kikapcsolva nincs pontosztás, aukció, boss ablak és decay. Az egyenlegek megmaradnak.", "GameFontDisableSmall")
+
   local function draw()
     local o = opt()
+    main:SetText(BC.DKPSystemOn() and "DKP rendszer: BE" or "DKP rendszer: KI")
     snipe:SetText(o.snipe == 0 and "Kikapcsolva" or (o.snipe .. " mp"))
     extend:SetText(tostring(o.extend))
     toggle:SetText(o.decay and "Heti decay: BE" or "Heti decay: KI")

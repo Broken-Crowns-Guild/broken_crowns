@@ -2,6 +2,7 @@ local _, BC = ...
 
 -- ÚJ VERZIÓNÁL ide, legfelülre kell beírni a változásokat
 local NEWS = {
+  { "0.21.1", { "Javítva az üzenöfal számlálója." } },
   { "0.21.0", { "Új díszes fejléc, olvasatlan üzenet jelzö, személyenkénti jogok.", "Raid létrehozás listából, Rangok a Beállításokban." } },
   { "0.20.0", { "Kisebb gombok és DKP jelvény, új díszítések." } },
   { "0.19.0", { "A Guild Bank fül a játékbeli bankra hasonlít: rács és lapfülek." } },

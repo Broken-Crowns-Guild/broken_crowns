@@ -7,10 +7,15 @@ local RAIDS = {
   { "Hyjal Summit", { "Bandalar", "Ancient of Decay", "Time-Lost Battalion", "Sylvestris Dusksong", "Old Gloomlurker",
     "Gharalis the Abyssal", "Kathris the Haunted", "Anara Chillwind", "Elder Minderel", "Tracker Stillwind",
     "Council of Thorns", "Nythus the Dreambound", "The Wild King" } },
-  { "Barrow Deeps", { "Chillhowl", "Elder Tangleclaw", "Khalith the Dreadspinner", "Well of Sorrow", "Amethrax",
+  { "Barrow Deeps", { "Chillhowl", "Elder Tangleclaw", "Khalith & Arrax", "Well of Sorrow", "Amethrax",
     "Del'lynar Songwood", "Ravus and Darlissa", "Sonya Darkhallow", "Umbrinoth" } },
   { "Onyxia's Lair", { "Onyxia" } },
 }
+-- saját bossképek: { fájl, szélesség/magasság }
+local IMAGES = { ["Khalith & Arrax"] = { "khalith_arrax", 1.7768 } }
+-- a célpont neve -> melyik taktika
+local ALIAS = { ["Khalith the Dreadspinner"] = "Khalith & Arrax", ["Khalith"] = "Khalith & Arrax",
+  ["Arrax"] = "Khalith & Arrax" }
 local function db() BC.db.tactics = BC.db.tactics or {}; return BC.db.tactics end
 local function clean(s) return (tostring(s or ""):gsub("[%^~|;,\n]", " ")):sub(1, 40) end
 local function secret(v) return issecretvalue and issecretvalue(v) end
@@ -143,8 +148,23 @@ local function canvas(parent, w, h)
     end
   end
 
-  function c:Draw(t)
-    background(t.map or 0)
+  local picture
+  function c:Draw(t, boss)
+    local img = IMAGES[boss or ""]
+    -- saját kép esetén a térkép helyett az látszik, torzítás nélkül
+    background(img and 0 or (t.map or 0))
+    if img then
+      if not picture then picture = self:CreateTexture(nil, "BORDER") end
+      local pw, ph = w, w / img[2]
+      if ph > h then pw, ph = h * img[2], h end
+      picture:SetTexture(MEDIA .. "bosses\\" .. img[1])
+      picture:SetSize(pw, ph)
+      picture:ClearAllPoints()
+      picture:SetPoint("CENTER")
+      picture:Show()
+    elseif picture then
+      picture:Hide()
+    end
     for kind, pool in pairs(pools) do
       used[kind] = 0
       for _, o in ipairs(pool) do o:Hide() end
@@ -181,11 +201,11 @@ end
 local popup, lastShown = nil, {}
 function BC.ShowTactic(boss)
   local data = db()[boss]
-  if not data or data.drawing == "0" then return end -- törölt rajz
+  if not data or data.drawing == "-" then return end -- törölt rajz
   if not popup then
     popup = CreateFrame("Frame", "BrokenCrownsTacticFrame", UIParent, "BackdropTemplate")
-    popup:SetSize(560, 420)
-    popup:SetPoint("TOP", 0, -120)
+    popup:SetSize(830, 594)
+    popup:SetPoint("TOP", 0, -60)
     popup:SetFrameStrata("DIALOG")
     popup:SetMovable(true)
     popup:EnableMouse(true)
@@ -194,13 +214,13 @@ function BC.ShowTactic(boss)
     popup:SetScript("OnDragStop", popup.StopMovingOrSizing)
     BC.Skin(popup)
     popup.title = BC.Text(popup, "GameFontNormalLarge", "TOP", 0, -14)
-    popup.canvas = canvas(popup, 540, 360)
+    popup.canvas = canvas(popup, 810, 540)
     popup.canvas:SetPoint("TOPLEFT", 10, -44)
     local x = BC.Button(popup, "X", 24, function() popup:Hide() end)
     x:SetPoint("TOPRIGHT", -8, -8)
   end
   popup.title:SetText("Taktika: " .. boss)
-  popup.canvas:Draw(unpackDrawing(data.drawing))
+  popup.canvas:Draw(unpackDrawing(data.drawing), boss)
   popup:Show()
 end
 
@@ -258,7 +278,7 @@ function BC.BuildTactics(p)
   board:EnableMouse(true)
 
   local function bossName() return RAIDS[raid][2][boss] end
-  local function redraw() board:Draw(drawing) end
+  local function redraw() board:Draw(drawing, RAIDS[raid][2][boss]) end
   local tools, refresh = {}, nil
 
   -- eszköztár
@@ -495,7 +515,7 @@ function BC.BuildTactics(p)
   button("Taktika törlése", -280, function()
     local d = db()[bossName()]
     if not d then return end
-    d.drawing, d.time, drawing.items = "0", math.max(GetServerTime(), d.time + 1), {}
+    d.drawing, d.time, drawing.items = "-", math.max(GetServerTime(), d.time + 1), {}
     send(bossName())
     redraw()
   end)
@@ -540,7 +560,9 @@ f:SetScript("OnEvent", function(_, event)
   if InCombatLockdown and InCombatLockdown() then return end
   if not IsInRaid() and not IsInGroup() then return end
   local target = UnitName("target")
-  if not target or secret(target) or not db()[target] then return end
+  if not target or secret(target) then return end
+  target = ALIAS[target] or target
+  if not db()[target] then return end
   if GetTime() - (lastShown[target] or -1000) < 300 then return end
   lastShown[target] = GetTime()
   BC.ShowTactic(target)

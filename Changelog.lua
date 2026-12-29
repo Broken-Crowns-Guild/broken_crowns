@@ -2,6 +2,7 @@ local _, BC = ...
 
 -- ÚJ VERZIÓNÁL ide, legfelülre kell beírni a változásokat
 local NEWS = {
+  { "0.27.0", { "Új taktika szerkesztö: térképek, bossok, rajzeszközök." } },
   { "0.26.0", { "Új Események fül és Taktika rajztábla a Raid helyett.", "Átrendezett menü." } },
   { "0.25.0", { "Teljesen új felület, raid kártyák, receptkeresö.", "Melee / Ranged szerepek, warn jelölés, Adok-Veszek, tárgy átadás." } },
   { "0.24.0", { "Új Marketplace: kérj legyártást, és vállald el mások kéréseit." } },

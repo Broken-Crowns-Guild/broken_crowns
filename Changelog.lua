@@ -2,6 +2,7 @@ local _, BC = ...
 
 -- ÚJ VERZIÓNÁL ide, legfelülre kell beírni a változásokat
 local NEWS = {
+  { "0.30.0", { "Proffok: a receptek fölé vive az egeret megjelenik a tooltip." } },
   { "0.29.0", { "DKP: játékos history, export / import, gyorsabb szinkron.", "Minden licit megjelenik a raid chatben. Taktika: fejlesztés alatt." } },
   { "0.28.0", { "Taktika: Khalith & Arrax boss kép a Barrow Deepshez." } },
   { "0.27.0", { "Új taktika szerkesztö: térképek, bossok, rajzeszközök." } },

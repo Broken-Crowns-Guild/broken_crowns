@@ -3,7 +3,25 @@ local _, BC = ...
 -- A recepteket a játék csak akkor adja ki, amikor a tulajdonos megnyitja a profession ablakát.
 local function db() BC.db.recipes = BC.db.recipes or {}; return BC.db.recipes end
 local function me() return BC.UnitFullName("player") end
-local function clean(s) return (tostring(s or ""):gsub("[%^~|;\n]", " ")) end
+local function clean(s) return (tostring(s or ""):gsub("[%^~|;=\n]", " ")) end
+
+-- "név=i123" (tárgy), "név=s123" (varázslat) vagy "név=e123" (enchant)
+local function entry(name, link, spell)
+  local code
+  if link then
+    local kind, id = link:match("(%a+):(%d+)")
+    code = id and (({ item = "i", spell = "s", enchant = "e" })[kind] or nil)
+    code = code and (code .. id)
+  end
+  if not code and spell then code = "s" .. spell end
+  return clean(name) .. (code and ("=" .. code) or "")
+end
+
+local function split(recipe)
+  local name, kind, id = recipe:match("^(.-)=([ise])(%d+)$")
+  if not name then return recipe end
+  return name, ({ i = "item:", s = "spell:", e = "enchant:" })[kind] .. id
+end
 local function refresh() if BC.RefreshProfs then BC.RefreshProfs() end end
 
 local function send(name, prof)
@@ -42,14 +60,19 @@ local function scanTradeSkill()
     local info = T.GetBaseProfessionInfo and T.GetBaseProfessionInfo()
     for _, id in ipairs(T.GetAllRecipeIDs() or {}) do
       local r = T.GetRecipeInfo(id)
-      if r and r.learned and r.name then list[#list + 1] = clean(r.name) end
+      if r and r.learned and r.name then
+        list[#list + 1] = entry(r.name, T.GetRecipeItemLink and T.GetRecipeItemLink(id), id)
+      end
     end
     store(info and info.professionName, list)
   elseif GetNumTradeSkills then
     if IsTradeSkillLinked and IsTradeSkillLinked() then return end
     for i = 1, GetNumTradeSkills() do
       local name, kind = GetTradeSkillInfo(i)
-      if name and kind ~= "header" then list[#list + 1] = clean(name) end
+      if name and kind ~= "header" then
+        local link = (GetTradeSkillItemLink and GetTradeSkillItemLink(i)) or (GetTradeSkillRecipeLink and GetTradeSkillRecipeLink(i))
+        list[#list + 1] = entry(name, link)
+      end
     end
     store(GetTradeSkillLine(), list)
   end
@@ -60,7 +83,7 @@ local function scanCraft()
   local list = {}
   for i = 1, GetNumCrafts() do
     local name, _, kind = GetCraftInfo(i)
-    if name and kind ~= "header" then list[#list + 1] = clean(name) end
+    if name and kind ~= "header" then list[#list + 1] = entry(name, GetCraftItemLink and GetCraftItemLink(i)) end
   end
   store(GetCraftDisplaySkillLine(), list)
 end
@@ -135,21 +158,25 @@ function BC.BuildProfs(p)
       for name, profs in pairs(db()) do
         for prof, r in pairs(profs) do
           for recipe in r.list:gmatch("[^;]+") do
-            if recipe:lower():find(q, 1, true) then results[#results + 1] = recipe .. "  |cffffd100" .. name .. "|r" end
+            local item, link = split(recipe)
+            if item:lower():find(q, 1, true) then results[#results + 1] = { text = item .. "  |cffffd100" .. name .. "|r", sort = item .. name, name = item, link = link } end
           end
         end
       end
-      table.sort(results)
+      table.sort(results, function(a, b) return a.sort < b.sort end)
       head:SetText(#results .. " találat")
     elseif picked then
       local r = db()[picked.name] and db()[picked.name][picked.prof]
       if r then
-        for recipe in r.list:gmatch("[^;]+") do results[#results + 1] = recipe end
+        for recipe in r.list:gmatch("[^;]+") do
+          local item, link = split(recipe)
+          results[#results + 1] = { text = item, name = item, link = link }
+        end
       end
       head:SetText(picked.name .. " – " .. picked.prof .. (r and (" (" .. #results .. ")") or ""))
       if not r then
-        results[1] = "|cff999999Még nincs recept adat. A tulajdonos nyissa|r"
-        results[2] = "|cff999999meg egyszer a profession ablakát.|r"
+        results[1] = { text = "|cff999999Még nincs recept adat. A tulajdonos nyissa|r" }
+        results[2] = { text = "|cff999999meg egyszer a profession ablakát.|r" }
       end
     else
       head:SetText("Kattints valakinek a professionjére")
@@ -181,7 +208,12 @@ function BC.BuildProfs(p)
         end
       end
     end
-    for i, line in ipairs(lines) do line:SetText(results[i + right] or "") end
+    for i, line in ipairs(lines) do
+      local d = results[i + right]
+      line.data = d
+      line:SetShown(d ~= nil)
+      line.text:SetText(d and d.text or "")
+    end
   end
 
   for i = 1, 19 do
@@ -213,7 +245,31 @@ function BC.BuildProfs(p)
   panel:SetSize(322, 402)
   BC.Skin(panel)
   for i = 1, 22 do
-    lines[i] = BC.Text(panel, "GameFontHighlightSmall", "TOPLEFT", 10, 10 - i * 18, 304)
+    local line = CreateFrame("Button", nil, panel)
+    line:SetSize(312, 18)
+    line:SetPoint("TOPLEFT", 5, 12 - i * 18)
+    line.text = BC.Text(line, "GameFontHighlightSmall", "LEFT", 5, 0, 304)
+    local hl = line:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 0.8, 0.3, 0.2)
+    line:SetScript("OnEnter", function(self)
+      local d = self.data
+      if not d or not d.name then return end
+      local link = d.link
+      if not link then
+        -- régi adatnál név alapján próbáljuk
+        local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+        local found = get and select(2, get(d.name))
+        link = found and found:match("item:%d+")
+      end
+      GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+      if link then GameTooltip:SetHyperlink(link) else GameTooltip:SetText(d.name) end
+      GameTooltip:Show()
+    end)
+    line:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    line:SetScript("OnMouseWheel", function(_, delta) right = right - delta * 3; draw() end)
+    line:EnableMouseWheel(true)
+    lines[i] = line
   end
   panel:EnableMouseWheel(true)
   panel:SetScript("OnMouseWheel", function(_, delta) right = right - delta * 3; draw() end)

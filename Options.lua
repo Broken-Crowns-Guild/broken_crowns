@@ -156,6 +156,67 @@ function BC.BuildOptions(p)
   local main = button(24, -300, 240, toggleSystem)
   label(-336, "Kikapcsolva nincs pontosztás, aukció, boss ablak és decay. Az egyenlegek megmaradnak.", "GameFontDisableSmall")
 
+  -- pontok mentése és visszatöltése
+  local head = BC.Text(p, "GameFontNormalLarge", "TOPLEFT", 500, -12)
+  head:SetText("Pontok mentése")
+  local win = CreateFrame("Frame", nil, p, "BackdropTemplate")
+  win:SetSize(560, 400)
+  win:SetPoint("CENTER")
+  win:SetFrameStrata("DIALOG")
+  win:EnableMouse(true)
+  BC.Skin(win)
+  BC.Text(win, "GameFontNormalLarge", "TOP", 0, -14):SetText("DKP export / import")
+  BC.Text(win, "GameFontHighlightSmall", "TOPLEFT", 18, -40):SetText("Soronként: Név;pont   (másolás: Ctrl+C, beillesztés: Ctrl+V)")
+  local scroll = CreateFrame("ScrollFrame", nil, win, "UIPanelScrollFrameTemplate")
+  scroll:SetPoint("TOPLEFT", 18, -62)
+  scroll:SetSize(500, 280)
+  local edit = CreateFrame("EditBox", nil, scroll)
+  edit:SetMultiLine(true)
+  edit:SetAutoFocus(false)
+  edit:SetFontObject("ChatFontNormal")
+  edit:SetWidth(500)
+  edit:SetHeight(280)
+  edit:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+  scroll:SetScrollChild(edit)
+  local function export()
+    local lines = {}
+    for name, v in pairs(BC.Balances()) do
+      if v ~= 0 then lines[#lines + 1] = name .. ";" .. v end
+    end
+    table.sort(lines)
+    edit:SetText(table.concat(lines, "\n"))
+    edit:SetFocus()
+    edit:HighlightText()
+  end
+  local function changes()
+    local list, bal = {}, BC.Balances()
+    for line in edit:GetText():gmatch("[^\r\n]+") do
+      local name = line:match('^%s*"?([^;,\t"]+)')
+      local value = line:match('[;,\t]%s*"?(%-?%d+)"?%s*$')
+      if name and value then
+        name = BC.MainOf((name:gsub("%s+$", "")))
+        local diff = tonumber(value) - (bal[name] or 0)
+        if diff ~= 0 then list[#list + 1] = { name = name, diff = diff } end
+      end
+    end
+    return list
+  end
+  local b1 = BC.Button(win, "Export", 180, export)
+  b1:SetPoint("BOTTOMLEFT", 18, 16)
+  local b2 = BC.Button(win, "Import", 180, function()
+    if not BC.IsManager() then BC.Print("Ehhez DKP jog kell.") return end
+    if not BC.DKPSystemOn() then BC.Print("Importhoz kapcsold be a DKP rendszert.") return end
+    local list = changes()
+    if #list == 0 then BC.Print("Nincs változás a beillesztett listában.") return end
+    StaticPopup_Show("BC_IMPORT", #list, nil, list)
+  end)
+  b2:SetPoint("BOTTOM", 0, 16)
+  local b3 = BC.Button(win, "Bezárás", 180, function() win:Hide() end)
+  b3:SetPoint("BOTTOMRIGHT", -18, 16)
+  win:Hide()
+  local open = button(500, -40, 240, function() win:Show(); export() end)
+  open:SetText("Export / Import")
+
   local function draw()
     local o = opt()
     main:SetText(BC.DKPSystemOn() and "DKP rendszer: BE" or "DKP rendszer: KI")
@@ -177,3 +238,12 @@ f:SetScript("OnEvent", function(_, event)
   C_Timer.After(90, BC.WeeklyDecay)
   C_Timer.NewTicker(1800, BC.WeeklyDecay)
 end)
+
+StaticPopupDialogs.BC_IMPORT = {
+  text = "%s játékos pontja változik az import szerint. Mehet?",
+  button1 = YES, button2 = NO, timeout = 0, whileDead = true, hideOnEscape = true,
+  OnAccept = function(_, list)
+    for _, c in ipairs(list) do BC.Add(c.name, c.diff, "import") end
+    BC.Print("Import kész: " .. #list .. " játékos.")
+  end,
+}

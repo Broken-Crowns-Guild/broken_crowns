@@ -3,6 +3,8 @@ local _, BC = ...
 local PREFIX = "BrokenCrowns"
 local queue, ranks, counter, lastRequest = {}, {}, 0, 0
 local rankNames, fullLeft = {}, 0
+local slow, tokens = {}, 8
+local FAST = { E = true, A = true, V = true, P = true, H = true, O = true, Y = true, S = true, B = true, U = true, X = true, R = true }
 
 local function secret(v) return issecretvalue and issecretvalue(v) end
 local function short(n) return BC.Name(n) end
@@ -95,7 +97,9 @@ local function encode(e)
 end
 
 local function push(record, urgent)
-  if urgent then table.insert(queue, 1, record) else queue[#queue + 1] = record end
+  if urgent then table.insert(queue, 1, record)
+  elseif FAST[record:sub(1, 1)] then queue[#queue + 1] = record
+  else slow[#slow + 1] = record end
 end
 BC.Push = push
 
@@ -218,17 +222,28 @@ local function sendAll()
 end
 
 -- másodpercenként egy üzenet, több rekorddal; ha a játék blokkolja, késöbb újra próbálja
-local function flush()
-  if #queue == 0 or not BC.IsMember() then return end
-  local msg, n = queue[1], 1
-  while queue[n + 1] and #msg + #queue[n + 1] + 1 <= 250 do
+local function sendOne()
+  local q = #queue > 0 and queue or slow
+  if #q == 0 then return end
+  local msg, n = q[1], 1
+  while q[n + 1] and #msg + #q[n + 1] + 1 <= 250 do
     n = n + 1
-    msg = msg .. "~" .. queue[n]
+    msg = msg .. "~" .. q[n]
   end
   local r = C_ChatInfo.SendAddonMessage(PREFIX, msg, "GUILD")
-  if r == nil or r == true or r == 0 then
-    for _ = 1, n do table.remove(queue, 1) end
-    fullLeft = math.max(0, fullLeft - n)
+  if not (r == nil or r == true or r == 0) then return end
+  for _ = 1, n do table.remove(q, 1) end
+  if q == queue then fullLeft = math.max(0, fullLeft - n) end
+  return true
+end
+
+-- a játék kb. 10 üzenetet enged egyszerre, utána másodpercenként egyet
+local function flush()
+  tokens = math.min(8, tokens + 0.25)
+  if not BC.IsMember() then return end
+  while tokens >= 1 and (#queue > 0 or #slow > 0) do
+    if not sendOne() then tokens = 0 return end
+    tokens = tokens - 1
   end
 end
 
@@ -241,7 +256,7 @@ function BC.AddRaw(id, player, amount, reason)
 end
 
 function BC.RequestSync(force)
-  if GetTime() - lastRequest < (force and 5 or 30) then return end
+  if GetTime() - lastRequest < (force and 3 or 10) then return end
   lastRequest = GetTime()
   push("H")
 end
@@ -257,8 +272,8 @@ f:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
     BC.InitConfig()
     C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
     if C_GuildInfo and C_GuildInfo.GuildRoster then C_GuildInfo.GuildRoster() end
-    C_Timer.NewTicker(1.2, flush)
-    C_Timer.After(10, BC.RequestSync)
+    C_Timer.NewTicker(0.25, flush)
+    C_Timer.After(3, BC.RequestSync)
   elseif not (BC.db and BC.db.ledger) then
     return
   elseif event == "GUILD_ROSTER_UPDATE" then
@@ -271,7 +286,7 @@ f:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
     if sender == me() or not BC.IsMember() then return end
     for record in text:gmatch("[^~]+") do
       if record == "H" then
-        C_Timer.After(math.random(2, 8), sendAll)
+        C_Timer.After(math.random(5, 20) / 10, sendAll)
         BC.SocialRecord(record, sender)
         BC.ExtraRecord(record, sender)
         BC.InstanceRecord(record, sender)

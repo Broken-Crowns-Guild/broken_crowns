@@ -102,7 +102,7 @@ local function standings(p)
   local count = fs(p, "GameFontDisableSmall", "TOPRIGHT", -20, -10)
   fs(p, "GameFontNormalSmall", "TOPLEFT", 36, -36):SetText("JÁTÉKOS")
   fs(p, "GameFontNormalSmall", "TOPLEFT", 450, -36):SetText("RANG")
-  fs(p, "GameFontNormalSmall", "TOPRIGHT", -30, -36):SetText("DKP")
+  fs(p, "GameFontNormalSmall", "TOPRIGHT", -70, -36):SetText("DKP")
 
   draw = function()
     members = classes()
@@ -141,6 +141,19 @@ local function standings(p)
     count:SetText(#list .. " játékos")
   end
 
+  -- a "..." gomb menüje
+  local menu = CreateFrame("Frame", nil, p, "BackdropTemplate")
+  menu:SetSize(130, 30)
+  menu:SetFrameStrata("DIALOG")
+  BC.Skin(menu)
+  local entry = BC.Button(menu, "History", 140, function()
+    menu:Hide()
+    BC.ShowHistory(menu.name)
+  end)
+  entry:SetPoint("CENTER")
+  menu:Hide()
+  p:HookScript("OnHide", function() menu:Hide() end)
+
   for i = 1, 12 do
     local row = BC.Row(p, 630, -30 - i * 22, i)
     row:SetHeight(22)
@@ -149,7 +162,22 @@ local function standings(p)
     row.dot:SetPoint("LEFT", 6, 0)
     row.name = fs(row, "GameFontHighlight", "LEFT", 22, 0, 390)
     row.rank = fs(row, "GameFontDisable", "LEFT", 435, 0, 220)
-    row.dkp = fs(row, "GameFontHighlightLarge", "RIGHT", -12, 0)
+    row.dkp = fs(row, "GameFontHighlightLarge", "RIGHT", -52, 0)
+    local more = CreateFrame("Button", nil, row)
+    more:SetSize(34, 20)
+    more:SetPoint("RIGHT", -6, 0)
+    local dots = fs(more, "GameFontNormalLarge", "CENTER", 0, 4)
+    dots:SetText("...")
+    local shine = more:CreateTexture(nil, "HIGHLIGHT")
+    shine:SetAllPoints()
+    shine:SetColorTexture(1, 0.85, 0.4, 0.2)
+    more:SetScript("OnClick", function(self)
+      if menu:IsShown() and menu.name == row.data.name then menu:Hide() return end
+      menu.name = row.data.name
+      menu:ClearAllPoints()
+      menu:SetPoint("TOPRIGHT", self, "BOTTOMRIGHT", 0, -2)
+      menu:Show()
+    end)
     row:SetScript("OnClick", function(self)
       local n = self.data.name
       selected[n] = not selected[n] or nil
@@ -214,8 +242,13 @@ local function history(p)
   local search = BC.Input(p, 260)
   search:SetPoint("TOPLEFT", 15, -4)
   local count = fs(p, "GameFontDisableSmall", "TOPRIGHT", -20, -10)
+  local chip = BC.Button(p, "", 260, function() BC.historyFilter = nil; offset = 0; draw() end)
+  chip:SetPoint("LEFT", search, "RIGHT", 10, 0)
 
   draw = function()
+    local filter = BC.historyFilter
+    chip:SetShown(filter ~= nil)
+    chip:SetText(filter and (filter .. "   (x)") or "")
     local members = classes()
     local entries, groups = {}, {}
     for _, e in pairs(BC.db.ledger) do entries[#entries + 1] = e end
@@ -237,6 +270,13 @@ local function history(p)
           groups[key] = g
           list[#list + 1] = g
         end
+        if filter and BC.MainOf(e.player) == filter then g.has = true end
+      end
+    end
+    -- játékosra szürve a csoportos tétel a teljes létszámmal látszik
+    if filter then
+      for i = #list, 1, -1 do
+        if not list[i].has then table.remove(list, i) end
       end
     end
     offset = math.max(0, math.min(offset, #list - #rows))
@@ -255,7 +295,7 @@ local function history(p)
         elseif e.amount ~= 0 and g.n == 1 then
           what = what .. "  »  " .. who
         end
-        row.icon:SetTexture(icon or (e.amount > 0 and "Interface\\Icons\\INV_Misc_Coin_01" or "Interface\\Icons\\INV_Misc_Note_01"))
+        row.icon:SetTexture(icon or (e.reason:find("^Boss") and "Interface\\Icons\\Spell_Fire_Fire") or (e.amount > 0 and "Interface\\Icons\\INV_Misc_Coin_01" or "Interface\\Icons\\INV_Misc_Note_01"))
         row.top:SetText(what)
         row.sub:SetText((g.n > 1 and (g.n .. " játékos  ·  ") or "") .. date("%Y.%m.%d %H:%M", e.time) .. "  ·  " .. g.author)
         local color = e.amount > 0 and "|cff5fd98a+" or "|cffee6a6a"
@@ -296,6 +336,11 @@ end
 function BC.BuildDKP(p)
   local frames = BC.SubTabs(p, { "Állás", "Log", "Beállítások" })
   local a, b = standings(frames[1]), history(frames[2])
+  function BC.ShowHistory(name)
+    BC.historyFilter = name
+    frames.pick(2)
+    b()
+  end
   BC.BuildOptions(frames[3])
   -- kézi frissítés
   -- szöveges, arany gomb

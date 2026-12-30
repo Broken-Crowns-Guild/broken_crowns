@@ -69,6 +69,7 @@ local function takeBid(id, name, amount, spec)
   if auction.spec == spec and amount <= auction.high then return end
   auction.high, auction.spec, auction.leader = amount, spec, BC.MainOf(name)
   auction.bidder = name
+  say(name .. " licitál: " .. amount .. " DKP" .. (spec == 2 and " (off spec)" or ""))
   -- az utolsó másodpercekben érkezö licit kitolja az idöt
   local o = BC.db.opt
   local rest = auction.ends - GetTime()

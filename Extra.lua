@@ -147,18 +147,8 @@ local function score(items)
   return total, count > 0 and total / count or 0, math.floor(gs + 0.5)
 end
 
-local scores = {}
-local function cached(name, items)
-  local c = scores[name]
-  if c and GetTime() - c.time < 120 then return c.total, c.average, c.gs end
-  local total, average, gs = score(items)
-  -- csak akkor jegyezzük meg, ha minden tárgy adata megérkezett
-  local ready = next(items) ~= nil
-  for slot, item in pairs(items) do
-    if WEIGHT[slot] and not stats(item) then ready = false end
-  end
-  if ready then scores[name] = { time = GetTime(), total = total, average = average, gs = gs } end
-  return total, average, gs
+local function cached(_, items)
+  return score(items)
 end
 
 -- Gear fül: balra a tagok, középen a felszerelés, jobbra a 3D modell
@@ -247,7 +237,7 @@ function BC.BuildGear(p)
   p:SetScript("OnEvent", function()
     if waiting then return end
     waiting = true
-    C_Timer.After(2, function() waiting = false; BC.RefreshGear() end)
+    C_Timer.After(0.2, function() waiting = false; BC.RefreshGear() end)
   end)
 end
 

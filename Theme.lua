@@ -421,6 +421,11 @@ local function build()
   motd:SetScript("OnShow", update)
   update()
 
+  local version = main:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  version:SetPoint("BOTTOMLEFT", 20, 16)
+  local meta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+  version:SetText("Verzió: " .. ((meta and meta("BrokenCrowns", "Version")) or "?"))
+
   -- olvasatlan üzenetek jelzése
   local badge = CreateFrame("Frame", nil, tabs[10])
   badge:SetSize(20, 20)

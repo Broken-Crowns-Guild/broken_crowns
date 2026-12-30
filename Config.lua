@@ -180,7 +180,7 @@ function BC.ShowBoss(boss)
     popup.amount:SetNumeric(true)
     local ok = BC.Button(popup, "Kiosztom", 130, function()
       local n = tonumber(popup.amount:GetText())
-      if n and n > 0 then BC.AwardRaid(n, popup.boss) end
+      if n and n > 0 then BC.AwardRaid(n, "Boss: " .. popup.boss) end
       popup:Hide()
     end)
     ok:SetPoint("BOTTOMLEFT", 24, 18)

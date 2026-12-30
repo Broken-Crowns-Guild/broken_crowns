@@ -58,14 +58,24 @@ local function scanTradeSkill()
   local list = {}
   if T and T.GetAllRecipeIDs then
     if (T.IsTradeSkillLinked and T.IsTradeSkillLinked()) or (T.IsTradeSkillGuild and T.IsTradeSkillGuild()) then return end
+    if T.IsNPCCrafting and T.IsNPCCrafting() then return end
     local info = T.GetBaseProfessionInfo and T.GetBaseProfessionInfo()
+    local learned, spells = {}, 0
     for _, id in ipairs(T.GetAllRecipeIDs() or {}) do
       local r = T.GetRecipeInfo(id)
-      if r and r.learned and r.name then
-        local schematic = T.GetRecipeSchematic and T.GetRecipeSchematic(id, false)
+      if r and r.learned == true and r.name then
+        -- a recept azonosítója egyben a varázslaté: a karakter tényleg ismeri-e
+        local known = IsPlayerSpell and IsPlayerSpell(id) or false
+        if known then spells = spells + 1 end
+        learned[#learned + 1] = { id = id, info = r, known = known }
+      end
+    end
+    for _, l in ipairs(learned) do
+      if l.known or spells == 0 then
+        local schematic = T.GetRecipeSchematic and T.GetRecipeSchematic(l.id, false)
         local link = schematic and schematic.outputItemID and ("item:" .. schematic.outputItemID)
-        link = link or (T.GetRecipeItemLink and T.GetRecipeItemLink(id)) or r.hyperlink
-        list[#list + 1] = entry(r.name, link, id)
+        link = link or (T.GetRecipeItemLink and T.GetRecipeItemLink(l.id)) or l.info.hyperlink
+        list[#list + 1] = entry(l.info.name, link, l.id)
       end
     end
     store(info and info.professionName, list)
@@ -189,7 +199,7 @@ function BC.BuildProfs(p)
         for prof, r in pairs(profs) do
           for recipe in r.list:gmatch("[^;]+") do
             local item, link = split(recipe)
-            if item:lower():find(q, 1, true) then results[#results + 1] = { text = item .. "  |cffffd100" .. name .. "|r", sort = item .. name, name = item, link = link } end
+            if r.list:find("=", 1, true) and item:lower():find(q, 1, true) then results[#results + 1] = { text = item .. "  |cffffd100" .. name .. "|r", sort = item .. name, name = item, link = link } end
           end
         end
       end
@@ -197,6 +207,7 @@ function BC.BuildProfs(p)
       head:SetText(#results .. " találat")
     elseif picked then
       local r = db()[picked.name] and db()[picked.name][picked.prof]
+      if r and not r.list:find("=", 1, true) then r = nil end
       if r then
         for recipe in r.list:gmatch("[^;]+") do
           local item, link = split(recipe)
@@ -232,7 +243,7 @@ function BC.BuildProfs(p)
           b.prof = pr and pr[1]
           b:SetShown(pr ~= nil)
           if pr then
-            local has = db()[name] and db()[name][pr[1]]
+            local has = db()[name] and db()[name][pr[1]] and db()[name][pr[1]].list:find("=", 1, true)
             b.label:SetText((has and "|cffffd100" or "|cffaaaaaa") .. pr[1]:sub(1, 11) .. " " .. pr[2] .. "|r")
           end
         end

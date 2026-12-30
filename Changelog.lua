@@ -2,6 +2,7 @@ local _, BC = ...
 
 -- ÚJ VERZIÓNÁL ide, legfelülre kell beírni a változásokat
 local NEWS = {
+  { "0.30.2", { "Proffok: csak a megtanult receptek. Nyisd meg újra a profession ablakaidat." } },
   { "0.30.1", { "Proffok: javított recept tooltip." } },
   { "0.30.0", { "Proffok: a receptek fölé vive az egeret megjelenik a tooltip." } },
   { "0.29.0", { "DKP: játékos history, export / import, gyorsabb szinkron.", "Minden licit megjelenik a raid chatben. Taktika: fejlesztés alatt." } },

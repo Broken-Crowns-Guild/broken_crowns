@@ -48,7 +48,8 @@ local function store(prof, list)
   if old and old.list == joined then return end
   db()[me()][prof] = { time = GetServerTime(), list = joined }
   send(me(), prof)
-  BC.Print(prof .. ": " .. #list .. " recept megosztva a guilddel.")
+  local _, linked = joined:gsub("=%a%d+", "")
+  BC.Print(prof .. ": " .. #list .. " recept megosztva a guilddel (" .. linked .. " tooltippel).")
   refresh()
 end
 
@@ -61,7 +62,10 @@ local function scanTradeSkill()
     for _, id in ipairs(T.GetAllRecipeIDs() or {}) do
       local r = T.GetRecipeInfo(id)
       if r and r.learned and r.name then
-        list[#list + 1] = entry(r.name, T.GetRecipeItemLink and T.GetRecipeItemLink(id), id)
+        local schematic = T.GetRecipeSchematic and T.GetRecipeSchematic(id, false)
+        local link = schematic and schematic.outputItemID and ("item:" .. schematic.outputItemID)
+        link = link or (T.GetRecipeItemLink and T.GetRecipeItemLink(id)) or r.hyperlink
+        list[#list + 1] = entry(r.name, link, id)
       end
     end
     store(info and info.professionName, list)
@@ -128,6 +132,32 @@ function BC.ExtraRecord(record, sender)
   db()[name][prof] = { time = t, list = table.concat(incoming[key], ";", 1, n) }
   incoming[key] = nil
   refresh()
+end
+
+local known = {}
+local function lookup(name)
+  if known[name] then return known[name] end
+  -- másvalaki listájában már szerepelhet azonosítóval
+  for _, profs in pairs(db()) do
+    for _, r in pairs(profs) do
+      for recipe in r.list:gmatch("[^;]+") do
+        local item, link = split(recipe)
+        if link and item == name then known[name] = link return link end
+      end
+    end
+  end
+  for id, info in pairs(BC.BIS_ITEMS or {}) do
+    if info:match("^([^|]*)") == name then known[name] = "item:" .. id return known[name] end
+  end
+  local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+  local found = get and select(2, get(name))
+  local link = found and found:match("item:%d+")
+  if not link and C_Spell and C_Spell.GetSpellInfo then
+    local spell = C_Spell.GetSpellInfo(name)
+    link = spell and spell.spellID and ("spell:" .. spell.spellID)
+  end
+  known[name] = link
+  return link
 end
 
 function BC.BuildProfs(p)
@@ -255,15 +285,15 @@ function BC.BuildProfs(p)
     line:SetScript("OnEnter", function(self)
       local d = self.data
       if not d or not d.name then return end
-      local link = d.link
-      if not link then
-        -- régi adatnál név alapján próbáljuk
-        local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-        local found = get and select(2, get(d.name))
-        link = found and found:match("item:%d+")
-      end
+      local link = d.link or lookup(d.name)
       GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-      if link then GameTooltip:SetHyperlink(link) else GameTooltip:SetText(d.name) end
+      if link then
+        GameTooltip:SetHyperlink(link)
+      else
+        GameTooltip:SetText(d.name)
+        GameTooltip:AddLine("Ehhez még nincs tárgyadat.", 1, 0.4, 0.3)
+        GameTooltip:AddLine("A recept gazdája nyissa meg újra a profession ablakát.", 0.8, 0.8, 0.8, true)
+      end
       GameTooltip:Show()
     end)
     line:SetScript("OnLeave", function() GameTooltip:Hide() end)

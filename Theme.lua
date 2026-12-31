@@ -4,13 +4,80 @@ BC.LOGO = "Interface\\AddOns\\BrokenCrowns\\Media\\logo"
 local GOLD, NAVY, DEEP = { 0.80, 0.66, 0.30 }, { 0.07, 0.13, 0.30 }, { 0.03, 0.05, 0.12 }
 local FLAT = "Interface\\Buttons\\WHITE8X8"
 
-local function skin(f, bg, alpha, edge)
-  f:SetBackdrop({ bgFile = FLAT, edgeFile = FLAT, edgeSize = edge or 1 })
-  f:SetBackdropColor(bg[1], bg[2], bg[3], alpha or 1)
-  f:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 0.8)
+local ART = "Interface\\AddOns\\BrokenCrowns\\Media\\"
+
+-- lekerekített téglalap 9 darabból, bármilyen méretre
+local function rounded(f, file, radius, layer, sub)
+  local parts, c = {}, 24 / 64
+  local u = { { 0, c }, { c, 1 - c }, { 1 - c, 1 } }
+  local function part(col, row)
+    local t = f:CreateTexture(nil, layer, nil, sub)
+    t:SetTexture(ART .. file)
+    t:SetTexCoord(u[col][1], u[col][2], u[row][1], u[row][2])
+    if col ~= 2 then t:SetWidth(radius) end
+    if row ~= 2 then t:SetHeight(radius) end
+    local v = ({ "TOP", "", "BOTTOM" })[row]
+    local hz = ({ "LEFT", "", "RIGHT" })[col]
+    if col ~= 2 and row ~= 2 then
+      t:SetPoint(v .. hz)
+    elseif col == 2 and row ~= 2 then
+      t:SetPoint(v .. "LEFT", radius, 0)
+      t:SetPoint(v .. "RIGHT", -radius, 0)
+    elseif row == 2 and col ~= 2 then
+      t:SetPoint("TOP" .. hz, 0, -radius)
+      t:SetPoint("BOTTOM" .. hz, 0, radius)
+    else
+      t:SetPoint("TOPLEFT", radius, -radius)
+      t:SetPoint("BOTTOMRIGHT", -radius, radius)
+    end
+    parts[#parts + 1] = t
+  end
+  for col = 1, 3 do
+    for row = 1, 3 do part(col, row) end
+  end
+  function parts:Color(r, g, b, a)
+    for _, t in ipairs(self) do t:SetVertexColor(r, g, b, a) end
+  end
+  return parts
 end
 
-BC.Skin = function(f) skin(f, DEEP, 0.97, 2) end
+-- kapszula forma 3 darabból: a végek nem torzulnak
+local function capsule(f, file, cap)
+  local parts = {}
+  local u = { { 0, 0.125 }, { 0.125, 0.875 }, { 0.875, 1 } }
+  for i = 1, 3 do
+    local t = f:CreateTexture(nil, "BACKGROUND")
+    t:SetTexCoord(u[i][1], u[i][2], 0, 1)
+    if i == 1 then
+      t:SetPoint("TOPLEFT"); t:SetPoint("BOTTOMLEFT"); t:SetWidth(cap)
+    elseif i == 3 then
+      t:SetPoint("TOPRIGHT"); t:SetPoint("BOTTOMRIGHT"); t:SetWidth(cap)
+    else
+      t:SetPoint("TOPLEFT", cap, 0); t:SetPoint("BOTTOMRIGHT", -cap, 0)
+    end
+    parts[i] = t
+  end
+  function parts:Set(name)
+    for _, t in ipairs(self) do t:SetTexture(ART .. name) end
+  end
+  function parts:Show(on)
+    for _, t in ipairs(self) do t:SetShown(on) end
+  end
+  parts:Set(file)
+  return parts
+end
+
+local function skin(f, bg, alpha, edge, radius, lineAlpha)
+  radius = radius or 12
+  if not f.fill then
+    f.fill = rounded(f, "round", radius, "BACKGROUND", -6)
+    f.line = rounded(f, "roundline", radius, "BORDER", 1)
+  end
+  f.fill:Color(bg[1], bg[2], bg[3], alpha or 1)
+  f.line:Color(0.86, 0.70, 0.38, lineAlpha or 0.75)
+end
+
+BC.Skin = function(f) skin(f, DEEP, 0.97, 2, 16, 0.9) end
 
 -- rúnás keret a logó gyürüjéböl
 function BC.Border(f, w, h, t)
@@ -42,23 +109,28 @@ function BC.Border(f, w, h, t)
 end
 
 function BC.Button(parent, text, width, fn)
-  local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
-  b:SetSize(width > 50 and math.floor(width * 0.78) or width, 19)
-  local face = b:CreateTexture(nil, "BACKGROUND")
-  face:SetAllPoints()
-  face:SetTexture("Interface\\AddOns\\BrokenCrowns\\Media\\button")
-  b.face = face
+  local b = CreateFrame("Button", nil, parent)
+  local w = width > 50 and math.floor(width * 0.78) or width
+  b:SetSize(w, 21)
+  local face
+  if text == "X" then
+    face = b:CreateTexture(nil, "BACKGROUND")
+    face:SetAllPoints()
+  else
+    capsule(b, "button", 10)
+  end
   local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   fs:SetPoint("CENTER")
   b:SetFontString(fs)
   b:SetText(text)
   local hl = b:CreateTexture(nil, "HIGHLIGHT")
-  hl:SetAllPoints()
-  hl:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.2)
+  hl:SetPoint("TOPLEFT", 8, -2)
+  hl:SetPoint("BOTTOMRIGHT", -8, 2)
+  hl:SetColorTexture(1, 0.85, 0.5, 0.18)
   b:SetScript("OnClick", fn)
   -- a bezáró X piros
   if text == "X" then
-    face:SetTexture("Interface\\AddOns\\BrokenCrowns\\Media\\close")
+    face:SetTexture(ART .. "close")
     b:SetSize(24, 24)
     b:SetText("")
   end
@@ -66,11 +138,11 @@ function BC.Button(parent, text, width, fn)
 end
 
 function BC.Input(parent, width)
-  local e = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
+  local e = CreateFrame("EditBox", nil, parent)
   e:SetSize(width, 22)
-  skin(e, DEEP)
+  skin(e, DEEP, 0.95, 1, 10, 0.6)
   e:SetFontObject(GameFontHighlightSmall)
-  e:SetTextInsets(6, 6, 0, 0)
+  e:SetTextInsets(10, 10, 0, 0)
   e:SetAutoFocus(false)
   e:SetScript("OnEscapePressed", e.ClearFocus)
   e:SetScript("OnEnterPressed", e.ClearFocus)
@@ -118,9 +190,15 @@ local function select(i)
     local on = n == i
     p:SetShown(on)
     heads[n]:SetShown(on)
-    tabs[n].active:SetShown(on)
-    tabs[n].bar:SetShown(on)
-    if on then tabs[n].label:SetTextColor(1, 0.95, 0.78) else tabs[n].label:SetTextColor(0.66, 0.70, 0.84) end
+    tabs[n].on:Show(on)
+    tabs[n].glow:SetShown(on)
+    if on then
+      tabs[n].label:SetTextColor(0.14, 0.07, 0.01)
+      tabs[n].label:SetShadowOffset(0, 0)
+    else
+      tabs[n].label:SetTextColor(0.80, 0.78, 0.96)
+      tabs[n].label:SetShadowOffset(1, -1)
+    end
   end
   if changed and UIFrameFadeIn and panels[i] then
     UIFrameFadeIn(panels[i], 0.22, 0, 1)
@@ -202,27 +280,44 @@ end
 
 local function navButton(i, icon, y)
   local b = CreateFrame("Button", nil, main)
-  b:SetSize(170, 27)
-  b:SetPoint("TOPLEFT", 13, y)
-  b.active = b:CreateTexture(nil, "BACKGROUND")
-  b.active:SetAllPoints()
-  b.active:SetTexture(MEDIA .. "navsel")
-  b.bar = color(b, "ARTWORK", 1, 0.84, 0.42, 1)
-  b.bar:SetSize(3, 27)
-  b.bar:SetPoint("LEFT")
-  local ring = color(b, "BORDER", GOLD[1], GOLD[2], GOLD[3], 0.7)
-  ring:SetSize(22, 22)
-  ring:SetPoint("LEFT", 11, 0)
+  b:SetSize(166, 28)
+  b:SetPoint("TOPLEFT", 15, y)
+  capsule(b, "nav", 14)
+  b.glow = b:CreateTexture(nil, "BACKGROUND", nil, -2)
+  b.glow:SetPoint("TOPLEFT", -22, 12)
+  b.glow:SetPoint("BOTTOMRIGHT", 22, -12)
+  b.glow:SetTexture(MEDIA .. "glow")
+  b.glow:SetBlendMode("ADD")
+  b.glow:SetAlpha(0.45)
+  b.on = capsule(b, "nav_on", 14)
+  local back = b:CreateTexture(nil, "BORDER")
+  back:SetSize(26, 26)
+  back:SetPoint("LEFT", 2, 0)
+  back:SetTexture(MEDIA .. "circle")
+  back:SetVertexColor(0.05, 0.05, 0.12, 1)
   local pic = b:CreateTexture(nil, "ARTWORK")
   pic:SetSize(20, 20)
-  pic:SetPoint("CENTER", ring)
+  pic:SetPoint("CENTER", back)
   pic:SetTexture("Interface\\Icons\\" .. icon)
   pic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  if b.CreateMaskTexture then
+    local mask = b:CreateMaskTexture()
+    mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetAllPoints(pic)
+    pic:AddMaskTexture(mask)
+  end
+  local ring = b:CreateTexture(nil, "OVERLAY")
+  ring:SetSize(25, 25)
+  ring:SetPoint("CENTER", back)
+  ring:SetTexture(MEDIA .. "ring")
+  ring:SetVertexColor(0.92, 0.76, 0.4, 1)
   b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  b.label:SetPoint("LEFT", 42, 0)
+  b.label:SetPoint("LEFT", 36, 0)
   b.label:SetText(PAGES[i][1])
-  local hl = color(b, "HIGHLIGHT", 1, 0.85, 0.4, 0.14)
-  hl:SetAllPoints()
+  local hl = b:CreateTexture(nil, "HIGHLIGHT")
+  hl:SetPoint("TOPLEFT", 12, -2)
+  hl:SetPoint("BOTTOMRIGHT", -12, 2)
+  hl:SetColorTexture(0.7, 0.6, 1, 0.18)
   b:SetScript("OnClick", function() select(i) end)
   return b
 end
@@ -253,17 +348,32 @@ local function build()
   shade:SetPoint("TOPLEFT", -60, 60)
   shade:SetPoint("BOTTOMRIGHT", 60, -60)
   shade:SetTexture(MEDIA .. "shadow")
-  art(main, "bg2", W, H, 0, 0, "BACKGROUND", 1)
-  outline(main, 0, 0.95)
-  outline(main, 3, 0.35)
-
-  local side = color(main, "BORDER", 0, 0, 0, 0.35)
+  skin(main, DEEP, 1, 2, 24, 1)
+  art(main, "bg3", W - 16, H - 16, 8, -8, "BACKGROUND", -4)
+  local side = CreateFrame("Frame", nil, main)
   side:SetPoint("TOPLEFT", 8, -86)
   side:SetPoint("BOTTOMLEFT", 8, 8)
   side:SetWidth(180)
+  side:SetFrameLevel(main:GetFrameLevel())
+  skin(side, { 0.02, 0.02, 0.07 }, 0.6, 1, 16, 0.35)
   local sep = color(main, "BORDER", GOLD[1], GOLD[2], GOLD[3], 0.5)
   sep:SetPoint("TOPLEFT", 8, -80)
   sep:SetSize(W - 16, 1)
+
+  local comet = main:CreateTexture(nil, "ARTWORK")
+  comet:SetSize(170, 14)
+  comet:SetPoint("TOPLEFT", 8, -73)
+  comet:SetTexture(MEDIA .. "glow")
+  comet:SetBlendMode("ADD")
+  if comet.CreateAnimationGroup then
+    local group = comet:CreateAnimationGroup()
+    group:SetLooping("BOUNCE")
+    local move = group:CreateAnimation("Translation")
+    move:SetOffset(W - 190, 0)
+    move:SetDuration(6)
+    move:SetSmoothing("IN_OUT")
+    group:Play()
+  end
 
   local top = CreateFrame("Frame", nil, main)
   top:SetAllPoints()
@@ -271,14 +381,6 @@ local function build()
   animate(art(main, "glow", 130, 130, -18, 24, "ARTWORK", -1), 0.2, 0.7, 2.4)
   art(main, "logo", 82, 82, 8, 2, "ARTWORK")
   animate(art(main, "glow", 460, 90, (W - 460) / 2, 8, "ARTWORK", -1), 0.25, 0.65, 2.2)
-  for _, c in ipairs({ { "TOPLEFT", 0, 1, 0, 1 }, { "TOPRIGHT", 1, 0, 0, 1 },
-    { "BOTTOMLEFT", 0, 1, 1, 0 }, { "BOTTOMRIGHT", 1, 0, 1, 0 } }) do
-    local f = top:CreateTexture(nil, "OVERLAY")
-    f:SetSize(44, 44)
-    f:SetPoint(c[1])
-    f:SetTexture(MEDIA .. "flourish")
-    f:SetTexCoord(c[2], c[3], c[4], c[5])
-  end
   art(top, "crest", 60, 60, (W - 60) / 2, 34, "OVERLAY", 2)
   embers(top)
 
@@ -385,17 +487,16 @@ local function build()
       inset:SetPoint("TOPLEFT", 0, 0)
       inset:SetPoint("BOTTOMRIGHT", 0, 0)
       inset:SetFrameLevel(p:GetFrameLevel())
-      skin(inset, DEEP, 0.6, 1)
-      inset:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 0.3)
+      skin(inset, DEEP, 0.62, 1, 16, 0.4)
       def[3](p)
     end
   end
 
   -- alsó sáv: a guild napi üzenete
-  local motd = CreateFrame("Frame", nil, main, "BackdropTemplate")
+  local motd = CreateFrame("Frame", nil, main)
   motd:SetSize(828, 60)
   motd:SetPoint("TOPLEFT", 196, -612)
-  skin(motd, DEEP, 1, 1)
+  skin(motd, DEEP, 1, 1, 14, 0.7)
   local back = motd:CreateTexture(nil, "BORDER")
   back:SetPoint("TOPLEFT", 1, -1)
   back:SetPoint("BOTTOMRIGHT", -1, 1)

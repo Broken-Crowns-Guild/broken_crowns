@@ -2,6 +2,7 @@ local _, BC = ...
 
 -- ÚJ VERZIÓNÁL ide, legfelülre kell beírni a változásokat
 local NEWS = {
+  { "0.31.0", { "Az addont használó guildtagok látszanak a világtérképen.", "Teljesen új, lekerekített kinézet." } },
   { "0.30.2", { "Proffok: csak a megtanult receptek. Nyisd meg újra a profession ablakaidat." } },
   { "0.30.1", { "Proffok: javított recept tooltip." } },
   { "0.30.0", { "Proffok: a receptek fölé vive az egeret megjelenik a tooltip." } },

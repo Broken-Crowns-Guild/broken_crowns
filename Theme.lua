@@ -42,11 +42,11 @@ local function rounded(f, file, radius, layer, sub)
 end
 
 -- kapszula forma 3 darabból: a végek nem torzulnak
-local function capsule(f, file, cap)
+local function capsule(f, file, cap, layer, sub)
   local parts = {}
   local u = { { 0, 0.125 }, { 0.125, 0.875 }, { 0.875, 1 } }
   for i = 1, 3 do
-    local t = f:CreateTexture(nil, "BACKGROUND")
+    local t = f:CreateTexture(nil, layer or "BACKGROUND", nil, sub or 0)
     t:SetTexCoord(u[i][1], u[i][2], 0, 1)
     if i == 1 then
       t:SetPoint("TOPLEFT"); t:SetPoint("BOTTOMLEFT"); t:SetWidth(cap)
@@ -123,10 +123,12 @@ function BC.Button(parent, text, width, fn)
   fs:SetPoint("CENTER")
   b:SetFontString(fs)
   b:SetText(text)
-  local hl = b:CreateTexture(nil, "HIGHLIGHT")
-  hl:SetPoint("TOPLEFT", 8, -2)
-  hl:SetPoint("BOTTOMRIGHT", -8, 2)
-  hl:SetColorTexture(1, 0.85, 0.5, 0.18)
+  if text ~= "X" then
+    for _, part in ipairs(capsule(b, "button", 10, "HIGHLIGHT")) do
+      part:SetBlendMode("ADD")
+      part:SetAlpha(0.6)
+    end
+  end
   b:SetScript("OnClick", fn)
   -- a bezáró X piros
   if text == "X" then
@@ -289,7 +291,7 @@ local function navButton(i, icon, y)
   b.glow:SetTexture(MEDIA .. "glow")
   b.glow:SetBlendMode("ADD")
   b.glow:SetAlpha(0.45)
-  b.on = capsule(b, "nav_on", 14)
+  b.on = capsule(b, "nav_on", 14, "BACKGROUND", 3)
   local back = b:CreateTexture(nil, "BORDER")
   back:SetSize(26, 26)
   back:SetPoint("LEFT", 2, 0)
@@ -314,10 +316,10 @@ local function navButton(i, icon, y)
   b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.label:SetPoint("LEFT", 36, 0)
   b.label:SetText(PAGES[i][1])
-  local hl = b:CreateTexture(nil, "HIGHLIGHT")
-  hl:SetPoint("TOPLEFT", 12, -2)
-  hl:SetPoint("BOTTOMRIGHT", -12, 2)
-  hl:SetColorTexture(0.7, 0.6, 1, 0.18)
+  for _, part in ipairs(capsule(b, "nav", 14, "HIGHLIGHT")) do
+    part:SetBlendMode("ADD")
+    part:SetAlpha(0.6)
+  end
   b:SetScript("OnClick", function() select(i) end)
   return b
 end

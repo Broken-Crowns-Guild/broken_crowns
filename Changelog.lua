@@ -2,6 +2,7 @@ local _, BC = ...
 
 -- ÚJ VERZIÓNÁL ide, legfelülre kell beírni a változásokat
 local NEWS = {
+  { "0.31.2", { "Éles, új díszítés az oldalak fejlécén." } },
   { "0.31.1", { "Javított menügombok: kerek kiemelés, olvasható kiválasztott felirat." } },
   { "0.31.0", { "Az addont használó guildtagok látszanak a világtérképen.", "Teljesen új, lekerekített kinézet." } },
   { "0.30.2", { "Proffok: csak a megtanult receptek. Nyisd meg újra a profession ablakaidat." } },

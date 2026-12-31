@@ -477,6 +477,33 @@ local function build()
       shine:SetTexture(MEDIA .. "glow")
       shine:SetBlendMode("ADD")
       animate(shine, 0.05, 0.4, 3)
+      -- jobb oldali címer: az oldal ikonja arany medálban, díszvonallal
+      local line = head:CreateTexture(nil, "ARTWORK")
+      line:SetSize(256, 32)
+      line:SetPoint("RIGHT", -52, 0)
+      line:SetTexture(MEDIA .. "filigree")
+      local halo = head:CreateTexture(nil, "ARTWORK")
+      halo:SetSize(84, 84)
+      halo:SetPoint("CENTER", head, "RIGHT", -30, 0)
+      halo:SetTexture(MEDIA .. "glow")
+      halo:SetBlendMode("ADD")
+      animate(halo, 0.15, 0.55, 2.6)
+      local emblem = head:CreateTexture(nil, "OVERLAY")
+      emblem:SetSize(32, 32)
+      emblem:SetPoint("CENTER", halo)
+      emblem:SetTexture("Interface\\Icons\\" .. def[2])
+      emblem:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+      if head.CreateMaskTexture then
+        local round = head:CreateMaskTexture()
+        round:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        round:SetAllPoints(emblem)
+        emblem:AddMaskTexture(round)
+      end
+      local medal = head:CreateTexture(nil, "OVERLAY", nil, 2)
+      medal:SetSize(42, 42)
+      medal:SetPoint("CENTER", halo)
+      medal:SetTexture(MEDIA .. "medal")
+
       head:Hide()
       heads[i] = head
 
